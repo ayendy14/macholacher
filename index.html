@@ -55,7 +55,8 @@ button,select,input{font:inherit;color:inherit}
 .box{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:380px;max-height:100%;overflow:auto}
 .box h2{margin:0 0 10px;font-size:18px;color:var(--acc)}
 label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
-input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fafafa}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fafafa}
+textarea{font:inherit;color:inherit;resize:vertical}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .ck{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:var(--fg);flex:2}.ck input{width:16px;height:16px}
 .cp{display:flex;align-items:center;justify-content:center;gap:16px}
@@ -83,12 +84,36 @@ input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-rad
 table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
 th{color:var(--mut);font-weight:600}
+/* ===== סדר המופע ===== */
+h3{margin:18px 0 8px;font-size:15px;display:flex;align-items:center;gap:10px}
+.ol{list-style:none;margin:0;padding:0}
+.it{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:9px 10px;border-bottom:1px solid var(--line);background:#fff}
+.it:last-child{border-bottom:0}
+.it.bk{background:var(--cell);color:var(--dk)}
+.it.lk{background:#f6f6f6}
+.it.bad{background:var(--tdy);box-shadow:inset -4px 0 0 var(--acc)}
+.it.pend{background:#fffbe6}
+.dh{cursor:grab;touch-action:none;font-size:20px;line-height:1;color:var(--mut);user-select:none;padding:0 4px}
+.lk .dh{cursor:default;opacity:.3}
+.no{flex:none;min-width:30px;text-align:center;font-weight:800;color:var(--acc)}
+.nm2{flex:1 1 170px;min-width:0}
+.nm2 small{display:block;color:var(--mut);font-size:12px;overflow-wrap:anywhere}
+.nm2 .warn{display:block;color:var(--acc);font-size:12px;font-weight:700}
+.tg{border:0;background:none;cursor:pointer;font-size:17px;opacity:.3;padding:2px 4px}
+.tg.on,.tg:hover{opacity:1}
+.tag{font-size:12px;background:var(--dk);color:#fff;border-radius:99px;padding:2px 10px;white-space:nowrap}
+.dg{opacity:.35}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:2px 10px;font-size:12px;cursor:pointer}
+.hint{font-size:12px;color:var(--mut);margin:10px 0 0}
+.pubo .it{font-size:17px;padding:12px 14px}
 </style></head><body dir="rtl">
 <button id="lock" aria-label="מנהל">🔒</button>
 <main>
 <h1>לוז חזרות למופע התרמה</h1>
 <div class="cd" id="cd" style="display:none"></div>
 <div class="bar" id="adm"></div>
+<div class="bar" id="pub"></div>
 <div class="bar" id="nav">
   <button class="btn" id="prev">→</button><span class="wk" id="wk"></span><button class="btn" id="next">←</button>
   <button class="btn" id="today">היום</button>
@@ -96,6 +121,7 @@ th{color:var(--mut);font-weight:600}
 <div id="view"><div class="msg ld">טוען את הלוז…</div></div>
 </main>
 <div class="modal" id="m"><div class="box" id="box"></div></div><div class="toast" id="toast"></div>
+<script src="Sortable.min.js"></script>
 <script>
 const BLK='#111111',GRAY='#6b7280';                      // צבעים למנהל בלבד
 // ===== צבעים: גלגל צבעים עם גוונים בהירים (בלי שחור/אפור/לבן) =====
@@ -119,7 +145,7 @@ const start=()=>{const t=new Date();if(t.getDay()===6&&!satOn())t.setDate(t.getD
 const todayNS=()=>{const t=new Date();t.setHours(0,0,0,0);if(t.getDay()===6&&!satOn())t.setDate(t.getDate()+1);return t};
 const step=(d,n)=>{d=new Date(d);while(n!==0){d.setDate(d.getDate()+(n>0?1:-1));if(d.getDay()!==6||satOn())n-=Math.sign(n)}return d}; // n ימים קדימה/אחורה (מדלגים על שבת כשהיא מוסתרת)
 const mob=()=>matchMedia('(max-width:640px)').matches;   // תצוגת מובייל: יומיים בכל פעם
-const st={set:{},week:null,day:null,pw:0,view:'s',bk:{},cl:{},lg:{},admin:false,db:null,anim:'',subH:false,loaded:false};
+const st={set:{},week:null,day:null,pw:0,view:'s',bk:{},cl:{},lg:{},dn:{},ln:{},lid:null,drag:0,force:0,admin:false,db:null,anim:'',subH:false,loaded:false};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const tm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -133,7 +159,7 @@ const API_URL='https://script.google.com/macros/s/AKfycbw-J_vIJdnAr2uwx-7Q4DyxYW
 const GAS={call:(fn,args)=>fetch(API_URL,{method:'POST',body:JSON.stringify({fn,a:args})}).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j.r})};
 let ADMINPW='';
 const RemoteDB=(()=>{
-  const L={},D={bookings:{},classes:{},history:{},settings:{}};let busy=0;
+  const L={},D={bookings:{},classes:{},history:{},settings:{},dances:{},lineups:{}};let busy=0;
   const snap=c=>{const docs=Object.entries(D[c]).map(([id,v])=>({id,exists:true,data:()=>v}));return{docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false}}};
   const fire=c=>(L[c]||[]).forEach(f=>f(snap(c)));
   const poll=async()=>{if(busy||document.hidden)return;try{const r=await GAS.call('getAll',[ADMINPW]);if(busy)return;st.loaded=true;Object.keys(r).forEach(c=>{D[c]=r[c];fire(c)})}catch(e){if(!st.loaded)$('#view').innerHTML='<div class="msg ld">החיבור לשרת נכשל, מנסים שוב…</div>'}};
@@ -153,19 +179,24 @@ const RemoteDB=(()=>{
 
 function render(){
   const m=mob(),f=d=>d.toLocaleDateString('he-IL',{day:'numeric',month:'short'});
+  const pubOn=!!(st.set.published&&st.set.published.items),pn=Object.values(st.dn).filter(d=>d.status==='pending').length;
+  if(!st.admin&&!(st.view==='s'||(st.view==='o'&&pubOn)))st.view='s';   // משתמש רגיל רואה רק את הלוז ואת הסדר המפורסם
   if(st.view==='p')$('#wk').textContent=m?DAYS[st.pw]+(st.pw+1<ND()?' – '+DAYS[st.pw+1]:''):'';
   else if(m)$('#wk').textContent=f(st.day)+' – '+f(step(st.day,1));
   else{const e=new Date(st.week);e.setDate(e.getDate()+ND()-1);$('#wk').textContent=f(st.week)+' – '+f(e)}
   const b=(v,t)=>`<button class="btn ${st.view===v?'on':''}" data-v="${v}">${t}</button>`;
-  $('#adm').innerHTML=st.admin?`<span class="badge">מצב מנהל</span>${b('s','לוז חזרות')}${b('p','מערכת שעות קבועה')}${b('h','היסטוריה')}<button class="btn" id="cdb">מועד המופע</button><button class="btn" id="sat">${satOn()?'הסרת שבת':'הוספת שבת'}</button><span class="sp"></span><button class="btn del" id="rs">איפוס הכול</button>`:'';
+  $('#adm').innerHTML=st.admin?`<span class="badge">מצב מנהל</span>${b('s','לוז חזרות')}${b('p','מערכת שעות קבועה')}${b('o','סדר המופע')}${b('d','ריקודים'+(pn?' ('+pn+')':''))}${b('h','היסטוריה')}<button class="btn" id="cdb">מועד המופע</button><button class="btn" id="sat">${satOn()?'הסרת שבת':'הוספת שבת'}</button><span class="sp"></span><button class="btn del" id="rs">איפוס הכול</button>`:'';
+  $('#pub').innerHTML=st.admin?'':`${pubOn?b('s','לוז חזרות')+b('o','סדר המופע'):''}<span class="sp"></span><button class="btn pri" id="addd">🎭 הוספת ריקוד</button>`;
   $('#nav').style.display=st.view==='s'||(m&&st.view==='p')?'flex':'none';
   $('#today').style.display=st.view==='s'?'':'none';
   countdown();
   if(!st.loaded){$('#view').innerHTML='<div class="msg ld">טוען את הלוז…</div>';return}
-  st.view==='h'?hist():grid(st.view==='p');
+  if(st.drag||editing())return;                                   // לא מציירים מחדש באמצע גרירה או הקלדה
+  st.view==='h'?hist():st.view==='o'?order():st.view==='d'?dancesView():grid(st.view==='p');
 }
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,150)});
 $('#adm').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){st.view=b.dataset.v;render()}else if(b.id==='rs')resetAll();else if(b.id==='cdb')editShow();else if(b.id==='sat')toggleSat()};
+$('#pub').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){st.view=b.dataset.v;render()}else if(b.id==='addd')danceForm()};
 
 // ===== ספירה לאחור למופע =====
 const HE={m:n=>n===1?'חודש':n===2?'חודשיים':n+' חודשים',w:n=>n===1?'שבוע':n===2?'שבועיים':n+' שבועות',d:n=>n===2?'יומיים':n+' ימים'};
@@ -242,7 +273,7 @@ $('#prev').onclick=()=>nav(-1,'aR');
 $('#next').onclick=()=>nav(1,'aL');
 $('#today').onclick=()=>{const w=start(),a=w<st.week?'aR':'aL';st.week=w;st.day=todayNS();st.anim=a;render()};
 $('#view').onclick=e=>{
-  if(!st.db||st.view==='h')return;
+  if(!st.db||st.view==='h'||st.view==='o'||st.view==='d')return;
   const ev=e.target.closest('.ev'),col=e.target.closest('.col'),perm=st.view==='p';if(!col)return;
   if(ev){const id=ev.dataset.id;
     if(ev.dataset.t==='c'){if(perm)open({mode:'c',id,...st.cl[id]});return}
@@ -256,7 +287,7 @@ $('#view').onclick=e=>{
 };
 
 // admin
-function logout(){ADMINPW='';st.admin=false;st.view='s';render()}
+function logout(){ADMINPW='';st.admin=false;st.view='s';resetShow();render()}
 $('#lock').onclick=()=>{
   if(st.admin)return logout();
   $('#box').innerHTML=`<h2>כניסת מנהל</h2><label>סיסמה</label><input type="password" id="pw" autocomplete="off"><div class="err" id="er"></div><div class="acts"><button class="btn pri" id="go">כניסה</button><button class="btn" id="cn">ביטול</button></div>`;
@@ -265,7 +296,7 @@ $('#lock').onclick=()=>{
     const p=$('#pw').value,ok=await GAS.call('check',[p]).catch(()=>false);
     if(!ok){$('#er').textContent='סיסמה שגויה';return}
     ADMINPW=p;st.admin=true;close();
-    if(st.db&&!st.subH){st.subH=true;st.db.collection('history').onSnapshot(s=>{st.lg={};s.docs.forEach(d=>st.lg[d.id]=d.data());if(st.view==='h')render()},()=>{})}
+    if(st.db&&!st.subH){st.subH=true;st.db.collection('history').onSnapshot(s=>{st.lg={};s.docs.forEach(d=>st.lg[d.id]=d.data());if(st.view==='h')render()},()=>{});subShow()}
     render();
   };
   $('#go').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go()};$('#cn').onclick=close;
@@ -408,6 +439,279 @@ async function remove(){
   if(cur.mode==='c'){const c=st.cl[id];delete st.cl[id];close();render();st.db.collection('classes').doc(id).delete().catch(fail);log('שיעור נמחק',c)}
   else{const b=st.bk[id];delete st.bk[id];close();render();st.db.collection('bookings').doc(id).delete().catch(fail);log('נמחק',b)}
 }
+
+// ===== סדר המופע: ריקודים וסדרים =====
+// ריקוד: {creator,name,song,link,len(שניות),dancers[],status:'pending'|'approved',ts}
+// סדר:   {name,gap,ts,items:[{k:'d',id,lk?,sp?} | {k:'b',id,label,mins,lk?}]}   (lk = נעול במקומו, sp = נאום)
+// פרסום: settings/published = {src,name,ts,items:[{k:'d',n,sp}|{k:'b',l,m}]}  – צילום של הסדר, כך שעריכות בטיוטה לא נחשפות לפני עדכון הפרסום
+const norm=s=>String(s??'').trim().replace(/\s+/g,' ').toLowerCase();
+const dl=d=>{const m=new Map();((d&&d.dancers)||[]).forEach(n=>{const k=norm(n);if(k&&!m.has(k))m.set(k,String(n).trim())});return m};   // שם מנורמל -> שם להצגה
+const lenTxt=s=>s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'';
+const parseLen=t=>{t=String(t||'').trim();if(!t)return 0;const m=t.match(/^(\d{1,2}):([0-5]\d)$/);if(m)return +m[1]*60+ +m[2];return /^\d{1,2}$/.test(t)?+t*60:null};   // "3:30" או "4" (דקות); null = לא תקין
+const safeUrl=u=>{u=String(u||'').trim();if(!u)return '';if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:null}catch(e){return null}};   // רק http/https
+const hlog=(a,t,by)=>st.db.collection('history').doc(uid()).set({ts:Date.now(),action:a,by:by||'מנהל',text:t}).catch(()=>{});
+const dances=()=>Object.entries(st.dn).map(([id,d])=>({...d,id})).sort((a,b)=>(a.ts||0)-(b.ts||0));
+const curL=()=>st.ln[st.lid];
+const gapOf=L=>{const g=+L.gap;return Number.isFinite(g)?Math.max(0,Math.min(5,Math.round(g))):1};
+const editing=()=>{const a=document.activeElement;return !st.force&&st.view==='o'&&st.admin&&a&&$('#view').contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)};
+const rerender=()=>{st.force=1;try{render()}finally{st.force=0}};
+
+// שמירת סדר: דחייה קצרה + תור, כדי ששינויים מהירים לא יגיעו לשרת בסדר הפוך
+const lnVer={},lnDirty=new Set(),lnT={};let lnQ=Promise.resolve(),dnJ='',lnJ='';
+function saveLn(id){
+  const v=lnVer[id]=(lnVer[id]||0)+1;lnDirty.add(id);clearTimeout(lnT[id]);
+  lnT[id]=setTimeout(()=>{
+    if(!st.ln[id]){lnDirty.delete(id);return}
+    const data=JSON.parse(JSON.stringify(st.ln[id]));
+    lnQ=lnQ.then(()=>st.db.collection('lineups').doc(id).set(data)).catch(fail).then(()=>{if(lnVer[id]===v)lnDirty.delete(id)});
+  },400);
+}
+function mut(fn){const L=curL();if(!L)return;fn(L);saveLn(st.lid);rerender()}
+function subShow(){
+  st.db.collection('dances').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());const j=JSON.stringify(o);if(j===dnJ)return;dnJ=j;st.dn=o;render()},()=>{});
+  st.db.collection('lineups').onSnapshot(s=>{if(lnDirty.size||st.drag)return;const o={};s.docs.forEach(d=>o[d.id]=d.data());const j=JSON.stringify(o);if(j===lnJ)return;lnJ=j;st.ln=o;render()},()=>{});
+}
+function resetShow(){st.dn={};st.ln={};st.lid=null;dnJ=lnJ=''}
+
+// התנגשויות: אותה רקדנית בשני ריקודים בלי מספיק ריקודים ביניהם. הפסקה באמצע מפרידה.
+// מחזיר {אינדקס: Set של שמות}
+function clashes(items,gap){
+  const res={},add=(i,n)=>{(res[i]=res[i]||new Set()).add(n)};
+  for(let i=0;i<items.length;i++){
+    if(items[i].k!=='d')continue;
+    const a=dl(st.dn[items[i].id]);
+    for(let j=i+1;j<items.length&&j<=i+gap;j++){
+      if(items[j].k==='b')break;
+      const b=dl(st.dn[items[j].id]);
+      a.forEach((nm,k)=>{if(b.has(k)){add(i,nm);add(j,nm)}});
+    }
+  }
+  return res;
+}
+// נעולים (ובמקומם גם הפסקות) נשארים בשורה שלהם; כל השאר ממלאים את השורות הפנויות לפי הסדר החדש
+function settle(old,neu){
+  const out=new Array(old.length),fixed=new Set();
+  old.forEach((it,i)=>{if(it.lk){out[i]=it;fixed.add(it)}});
+  const rest=neu.filter(it=>!fixed.has(it));let k=0;
+  for(let i=0;i<out.length;i++)if(!out[i])out[i]=rest[k++];
+  return out;
+}
+// יצירת סדר אקראי: נעולים והפסקות נשארים במקום, השאר מעורבבים כך שלא יהיו התנגשויות (אם אפשר)
+function generate(items,gap){
+  const n=items.length,fixed=items.map(it=>it.k==='b'||!!it.lk),arr=items.map((it,i)=>fixed[i]?it:null);
+  const slots=[];fixed.forEach((f,i)=>{if(!f)slots.push(i)});
+  const pool=items.filter((it,i)=>!fixed[i]),info=new Map(pool.map(it=>[it,dl(st.dn[it.id])]));
+  const names=it=>it&&it.k==='d'?dl(st.dn[it.id]):null;
+  const cost=(it,s)=>{                      // כמה התנגשויות נוצרות אם it יושב במשבצת s
+    const a=info.get(it);let c=0;if(!a.size)return 0;
+    for(const dir of [-1,1])for(let j=s+dir,k=1;k<=gap&&j>=0&&j<n;j+=dir,k++){
+      const o=arr[j];if(o&&o.k==='b')break;
+      const b=names(o);if(b)a.forEach((_,key)=>{if(b.has(key))c++});
+    }
+    return c;
+  };
+  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  let budget=0;
+  const dfs=(k,left)=>{
+    if(k===slots.length)return true;
+    if(--budget<0)return false;
+    const s=slots[k];
+    for(const it of shuffle(left.slice())){
+      if(cost(it,s))continue;
+      arr[s]=it;
+      if(dfs(k+1,left.filter(x=>x!==it)))return true;
+      arr[s]=null;
+      if(budget<0)return false;
+    }
+    return false;
+  };
+  const done=ok=>{const r=arr.slice(),bad=Object.keys(clashes(r,gap)).length;return{items:r,ok:!bad,bad}};
+  for(let t=0;t<40;t++){budget=4000;slots.forEach(s=>arr[s]=null);if(dfs(0,pool))return done();}
+  // לא נמצא סדר מושלם: בוחרים את הסדר עם הכי מעט ריקודים בהתנגשות
+  let best=null,bc=1e9;
+  for(let t=0;t<300;t++){
+    slots.forEach(s=>arr[s]=null);let left=shuffle(pool.slice());
+    for(const s of slots){
+      let m=1e9,pick=[];
+      for(const it of left){const c=cost(it,s);if(c<m){m=c;pick=[it]}else if(c===m)pick.push(it)}
+      const it=pick[Math.floor(Math.random()*pick.length)];arr[s]=it;left=left.filter(x=>x!==it);
+    }
+    const c=Object.keys(clashes(arr,gap)).length;
+    if(c<bc){bc=c;best=arr.slice();if(!c)break}
+  }
+  slots.forEach((s,i)=>arr[s]=best[s]);
+  return done();
+}
+
+function promptText(title,val,label){return new Promise(res=>{
+  $('#box').innerHTML=`<h2>${title}</h2><label>${label}</label><input id="pt" maxlength="40" value="${esc(val)}"><div class="acts"><button class="btn pri" id="y">שמירה</button><button class="btn" id="n">ביטול</button></div>`;
+  $('#m').classList.add('on');$('#pt').focus();
+  const ok=()=>{const v=$('#pt').value.trim();if(!v)return;close();res(v)};
+  $('#y').onclick=ok;$('#pt').onkeydown=e=>{if(e.key==='Enter')ok()};$('#n').onclick=()=>{close();res(null)};
+})}
+
+// ----- תצוגת מנהל: עריכת הסדר -----
+function order(){
+  if(!st.admin)return pubOrder();
+  const ids=Object.keys(st.ln).sort((a,b)=>(st.ln[a].ts||0)-(st.ln[b].ts||0));
+  if(!st.ln[st.lid])st.lid=ids[0]||null;
+  const L=curL(),pub=st.set.published,pubOn=!!(pub&&pub.items);
+  let h=`<div class="bar">${ids.length?`<select id="lsel" style="width:auto;flex:1;min-width:140px;max-width:280px">${ids.map(i=>`<option value="${i}" ${i===st.lid?'selected':''}>${esc(st.ln[i].name)}</option>`).join('')}</select>`:''}<button class="btn" data-a="lnew">➕ סדר חדש</button>${L?'<button class="btn" data-a="ldup">שכפול</button><button class="btn" data-a="lren">שינוי שם</button><button class="btn del" data-a="ldel">מחיקה</button>':''}</div>`;
+  if(!L){$('#view').innerHTML=h+'<div class="msg">אין סדרים עדיין. קודם כדאי להוסיף ריקודים בלשונית "ריקודים", ואז ללחוץ "סדר חדש".</div>';return}
+  const gap=gapOf(L),bad=clashes(L.items,gap);let n=0,tot=0,nolen=0;
+  const rows=L.items.map((it,i)=>{
+    const lk=`<button class="tg ${it.lk?'on':''}" data-a="lk" title="נעילת המיקום – הפריט נשאר בשורה הזאת">🔒</button>`;
+    if(it.k==='b')return `<li class="it bk ${it.lk?'lk':''}" data-i="${i}"><span class="dh">⠿</span><span class="no">☕</span><div class="nm2"><b>${esc(it.label||'הפסקה')}</b>${it.mins?`<small>${it.mins} דק׳</small>`:''}</div><button class="tg on" data-a="bed" title="עריכה">✎</button>${lk}<button class="tg on" data-a="rm" title="הסרה מהסדר">✕</button></li>`;
+    const d=st.dn[it.id]||{name:'(ריקוד לא נמצא)',dancers:[]},w=bad[i];n++;tot+=d.len||0;if(!d.len)nolen++;
+    const meta=[d.creator,d.song,d.len?lenTxt(d.len):'',(d.dancers||[]).length?(d.dancers||[]).join(', '):''].filter(Boolean).map(x=>'<bdi>'+esc(x)+'</bdi>').join(' · ');
+    return `<li class="it ${w?'bad':''} ${it.lk?'lk':''}" data-i="${i}"><span class="dh" title="גרירה">⠿</span><span class="no">${n}</span><div class="nm2"><b>${esc(d.name)}</b>${meta?`<small>${meta}</small>`:''}${w?`<span class="warn">⚠ רקדנית בריקודים סמוכים: ${[...w].map(esc).join(', ')}</span>`:''}</div><label class="ck" style="flex:none;white-space:nowrap" title="נאום"><input type="checkbox" data-a="sp" ${it.sp?'checked':''}>🎤 נאום</label>${lk}<button class="tg on" data-a="rm" title="הסרה מהסדר">✕</button></li>`;
+  });
+  h+=`<div class="bar"><label class="ck" style="flex:none" title="כמה ריקודים לפחות צריכים להפריד בין שני ריקודים של אותה רקדנית (0 = ללא בדיקה). משמש גם ליצירה האוטומטית וגם להדגשה.">מרווח בין הופעות: <input type="number" id="gap" min="0" max="5" value="${gap}" style="width:64px"></label><button class="btn pri" data-a="gen">🎲 יצירת סדר</button><button class="btn" data-a="brk">☕ הוספת הפסקה</button></div>`;
+  h+=`<div class="bar">${pubOn?`<span class="badge">מפורסם לכולם: ${esc(pub.name)}</span>`:'<span class="badge" style="background:var(--mut)">מוסתר מהמשתמשים</span>'}<button class="btn ${pubOn&&pub.src===st.lid?'':'pri'}" data-a="pubnow">${pubOn?(pub.src===st.lid?'עדכון הפרסום':'פרסום הסדר הזה במקום'):'פרסום לכולם'}</button>${pubOn?'<button class="btn del" data-a="unpub">הסתרה</button>':''}</div>`;
+  h+=rows.length?`<div class="scroll"><ul class="ol" id="ol">${rows.join('')}</ul></div><div class="msg" style="margin-top:8px">${n} ריקודים${tot?` · כ-${Math.round(tot/60)} דקות`:''}${nolen?` (ל-${nolen} אין אורך)`:''}${Object.keys(bad).length?` · <b style="color:var(--acc)">${Object.keys(bad).length} ריקודים בהתנגשות</b>`:''}</div>`:'<div class="msg">הסדר ריק. הוסיפו ריקודים מהרשימה למטה.</div>';
+  const inL=new Set(L.items.filter(x=>x.k==='d').map(x=>x.id));
+  const rest=dances().filter(d=>d.status!=='pending'&&!inL.has(d.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'he'));
+  if(rest.length)h+=`<h3>ריקודים שעוד לא בסדר (${rest.length}) <button class="btn" data-a="addall">הוספת הכול</button></h3><div class="scroll"><ul class="ol">${rest.map(d=>`<li class="it" data-id="${d.id}"><div class="nm2"><b>${esc(d.name)}</b>${d.creator?`<small>${esc(d.creator)}</small>`:''}</div><button class="btn" data-a="add">➕ הוספה</button></li>`).join('')}</ul></div>`;
+  const pn=dances().filter(d=>d.status==='pending').length;
+  if(pn)h+=`<div class="msg" style="margin-top:12px">יש ${pn} ריקודים שממתינים לאישור בלשונית "ריקודים".</div>`;
+  $('#view').innerHTML=h;
+  if(window.Sortable&&rows.length)Sortable.create($('#ol'),{handle:'.dh',filter:'.lk',animation:150,ghostClass:'dg',
+    onStart:()=>{st.drag=1},
+    onEnd:()=>{
+      st.drag=0;
+      const neu=[...$('#ol').children].map(li=>L.items[+li.dataset.i]);
+      if(neu.every((x,i)=>x===L.items[i]))return rerender();
+      mut(()=>{L.items=settle(L.items,neu)});
+    }});
+}
+// ----- תצוגה לכולם: הסדר המפורסם -----
+function pubOrder(){
+  const p=st.set.published;
+  if(!p||!p.items){$('#view').innerHTML='<div class="msg">סדר המופע עדיין לא פורסם.</div>';return}
+  let n=0;
+  $('#view').innerHTML=`<h3 style="font-size:20px;color:var(--acc)">🎭 סדר המופע</h3><div class="scroll pubo"><ul class="ol">${p.items.map(x=>x.k==='b'
+    ?`<li class="it bk"><span class="no">☕</span><div class="nm2"><b>${esc(x.l||'הפסקה')}</b>${x.m?` · ${+x.m} דק׳`:''}</div></li>`
+    :`<li class="it"><span class="no">${++n}</span><div class="nm2"><b>${esc(x.n)}</b></div>${x.sp?'<span class="tag">🎤 נאום</span>':''}</li>`).join('')}</ul></div>`;
+}
+// ----- תצוגת מנהל: רשימת ריקודים ואישורים -----
+function dancesView(){
+  const all=dances(),pend=all.filter(d=>d.status==='pending'),ok=all.filter(d=>d.status!=='pending').sort((a,b)=>String(a.name).localeCompare(String(b.name),'he'));
+  const row=(d,p)=>{
+    const u=safeUrl(d.link),song=d.song||(u?'קישור':''),sg=song?'🎵 '+(u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(song)}</a>`:esc(song)):'';
+    const meta=[d.creator?'יוצרת: <bdi>'+esc(d.creator)+'</bdi>':'',sg,d.len?lenTxt(d.len):''].filter(Boolean).join(' · ');
+    return `<li class="it ${p?'pend':''}" data-id="${d.id}"><div class="nm2"><b>${esc(d.name)}</b>${meta?`<small>${meta}</small>`:''}<small>${(d.dancers||[]).length?'רקדניות: <bdi>'+esc(d.dancers.join(', '))+'</bdi>':'ללא רקדניות'}</small></div>${p?'<button class="btn pri" data-a="dapp">✔ אישור</button>':''}<button class="btn" data-a="dedit">✎ עריכה</button><button class="btn del" data-a="ddel">${p?'✕ דחייה':'🗑'}</button></li>`;
+  };
+  $('#view').innerHTML=`<div class="bar"><button class="btn pri" data-a="dnew">➕ ריקוד חדש</button></div>`
+    +(pend.length?`<h3>ממתינים לאישור (${pend.length})</h3><div class="scroll"><ul class="ol">${pend.map(d=>row(d,1)).join('')}</ul></div>`:'')
+    +(ok.length?`<h3>ריקודים (${ok.length})</h3><div class="scroll"><ul class="ol">${ok.map(d=>row(d,0)).join('')}</ul></div>`:(pend.length?'':'<div class="msg">אין ריקודים עדיין.</div>'));
+}
+
+// ----- טופס ריקוד (מנהל: נשמר מיד; משתמש רגיל: נשלח לאישור) -----
+function danceForm(id){
+  const adm=st.admin,d=id?st.dn[id]:null,o=d||{creator:myName||'',name:'',song:'',link:'',len:0,dancers:[]};
+  const kn=new Map();if(adm)dances().forEach(x=>dl(x).forEach((nm,k)=>{if(!kn.has(k))kn.set(k,nm)}));
+  $('#box').innerHTML=`<h2>${id?'עריכת ריקוד':adm?'ריקוד חדש':'הוספת ריקוד'}</h2>
+  <label>שם היוצרת</label><input id="dc" maxlength="40" value="${esc(o.creator)}">
+  <label>שם הריקוד</label><input id="nm" maxlength="60" value="${esc(o.name)}">
+  <div class="row"><div><label>שם השיר</label><input id="sg" maxlength="80" value="${esc(o.song)}"></div><div><label>אורך הקטע (דק׳:שנ׳)</label><input id="ln" dir="ltr" maxlength="5" placeholder="3:30" value="${lenTxt(o.len)}"></div></div>
+  <label>קישור לשיר</label><input id="lk2" dir="ltr" maxlength="300" placeholder="https://" value="${esc(o.link)}">
+  <label>רקדניות (מופרדות בפסיק)</label><textarea id="dn" rows="3" maxlength="800">${esc((o.dancers||[]).join(', '))}</textarea>
+  ${kn.size?`<div class="chips" id="chips">${[...kn.values()].sort((a,b)=>a.localeCompare(b,'he')).map(n=>`<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
+  ${adm?'':'<p class="hint">הריקוד יישלח למנהל לאישור, ורק אחרי האישור ייכנס לסדר המופע.</p>'}
+  <div class="err" id="er"></div>
+  <div class="acts"><button class="btn pri" id="sv">${adm?'שמירה':'שליחה לאישור'}</button><button class="btn" id="cn">ביטול</button></div>`;
+  $('#m').classList.add('on');dirty=false;$('#box').oninput=$('#box').onchange=()=>{dirty=true};
+  $('#cn').onclick=close;
+  if($('#chips'))$('#chips').onclick=e=>{
+    const b=e.target.closest('.chip');if(!b)return;const ta=$('#dn');
+    if(ta.value.split(/[,،;\n]+/).some(s=>norm(s)===norm(b.dataset.n)))return;
+    ta.value=(ta.value.trim()?ta.value.trim().replace(/[,،;]\s*$/,'')+', ':'')+b.dataset.n;dirty=true;
+  };
+  $('#sv').onclick=async()=>{
+    const er=m=>$('#er').textContent=m,name=$('#nm').value.trim(),creator=$('#dc').value.trim();
+    if(!creator)return er('נא להזין את שם היוצרת.');
+    if(!name)return er('נא להזין שם לריקוד.');
+    const len=parseLen($('#ln').value);if(len===null)return er('אורך הקטע: נא להזין בפורמט 3:30 (או מספר דקות).');
+    const link=safeUrl($('#lk2').value);if(link===null)return er('הקישור אינו תקין.');
+    const seen=new Set(),dancers=[];
+    $('#dn').value.split(/[,،;\n]+/).forEach(x=>{x=x.trim().replace(/\s+/g,' ');const k=norm(x);if(x&&!seen.has(k)){seen.add(k);dancers.push(x.slice(0,40))}});
+    if(dancers.length>30)return er('יותר מדי רקדניות (עד 30).');
+    const x={creator,name,song:$('#sg').value.trim(),link,len,dancers,status:adm?(o.status||'approved'):'pending',ts:o.ts||Date.now()},did=id||uid();
+    if(adm){st.dn[did]=x;close();render();st.db.collection('dances').doc(did).set(x).catch(fail);hlog(id?'ריקוד נערך':'ריקוד נוסף',name+' · '+creator);return}
+    myName=creator;try{localStorage.setItem('nm',creator)}catch(e){}
+    $('#sv').disabled=true;
+    try{await st.db.collection('dances').doc(did).set(x);close();toast('הריקוד נשלח לאישור 🎉');hlog('ריקוד הוצע',name+' · '+creator,creator)}
+    catch(e){$('#sv').disabled=false;er(e.message==='too many'?'יש כרגע יותר מדי ריקודים שממתינים לאישור, נסו שוב מאוחר יותר.':'השליחה נכשלה, נסו שוב.')}
+  };
+}
+function breakForm(i){
+  const it=i==null?{label:'הפסקה',mins:0}:curL().items[i];
+  $('#box').innerHTML=`<h2>${i==null?'הוספת הפסקה':'עריכת הפסקה'}</h2><label>שם</label><input id="bl" maxlength="40" value="${esc(it.label||'')}"><label>משך בדקות (לא חובה)</label><input id="bm" type="number" min="0" max="120" value="${it.mins||''}"><div class="acts"><button class="btn pri" id="sv">שמירה</button><button class="btn" id="cn">ביטול</button></div>`;
+  $('#m').classList.add('on');$('#bl').focus();$('#cn').onclick=close;
+  $('#sv').onclick=()=>{
+    const label=$('#bl').value.trim()||'הפסקה',mins=Math.max(0,Math.min(120,Math.round(+$('#bm').value||0)));close();
+    mut(L=>{if(i==null)L.items.push({k:'b',id:uid(),label,mins});else{L.items[i].label=label;L.items[i].mins=mins}});
+  };
+}
+async function publish(){
+  const L=curL();if(!L)return;
+  const items=L.items.map(it=>it.k==='b'?{k:'b',l:it.label||'הפסקה',m:it.mins||0}:{k:'d',n:(st.dn[it.id]||{}).name,sp:!!it.sp}).filter(x=>x.k==='b'||x.n);
+  if(!items.some(x=>x.k==='d'))return toast('אין ריקודים בסדר');
+  const bad=Object.keys(clashes(L.items,gapOf(L))).length;
+  if(bad&&!await ask('פרסום','בסדר הזה יש '+bad+' ריקודים עם רקדנית שחוזרת מוקדם מדי. לפרסם בכל זאת?','כן, לפרסם'))return;
+  const x={src:st.lid,name:L.name,ts:Date.now(),items};
+  st.set.published=x;render();st.db.collection('settings').doc('published').set(x).catch(fail);
+  hlog('סדר המופע פורסם',L.name);toast('הסדר פורסם לכולם');
+}
+$('#view').addEventListener('click',async e=>{
+  if(!st.admin||(st.view!=='o'&&st.view!=='d'))return;
+  const b=e.target.closest('[data-a]');if(!b||b.tagName==='INPUT')return;
+  const a=b.dataset.a,li=b.closest('[data-i],[data-id]'),i=li&&li.dataset.i!==undefined?+li.dataset.i:null,did=li&&li.dataset.id,L=curL();
+  if(a==='lnew'){
+    const name=await promptText('סדר חדש','','שם הסדר');if(!name)return;
+    const id=uid();st.ln[id]={name,gap:1,ts:Date.now(),items:dances().filter(d=>d.status!=='pending').map(d=>({k:'d',id:d.id}))};
+    st.lid=id;saveLn(id);rerender();
+  }else if(a==='ldup'&&L){
+    const name=await promptText('שכפול סדר',L.name+' (עותק)','שם הסדר החדש');if(!name)return;
+    const id=uid();st.ln[id]={...JSON.parse(JSON.stringify(L)),name,ts:Date.now()};
+    st.ln[id].items.forEach(it=>{if(it.k==='b')it.id=uid()});st.lid=id;saveLn(id);rerender();
+  }else if(a==='lren'&&L){
+    const name=await promptText('שינוי שם','' +L.name,'שם הסדר');if(name)mut(x=>{x.name=name});
+  }else if(a==='ldel'&&L){
+    if(!await ask('מחיקת סדר','למחוק את "'+esc(L.name)+'"? ריקודים לא יימחקו, רק הסדר הזה. אם הוא מפורסם, הפרסום יישאר עד שתסתירו אותו.','מחיקה'))return;
+    const id=st.lid;lnVer[id]=(lnVer[id]||0)+1;clearTimeout(lnT[id]);lnDirty.delete(id);delete st.ln[id];st.lid=null;rerender();
+    st.db.collection('lineups').doc(id).delete().catch(fail);
+  }else if(a==='gen'&&L){
+    if(L.items.filter(x=>x.k==='d'&&!x.lk).length<2)return toast('אין מה לערבב – צריך לפחות שני ריקודים לא נעולים');
+    const r=generate(L.items,gapOf(L));mut(x=>{x.items=r.items});
+    toast(r.ok?'נוצר סדר ללא התנגשויות':'לא נמצא סדר מושלם. נבחר הסדר עם הכי מעט התנגשויות ('+r.bad+' ריקודים)');
+  }else if(a==='brk'&&L)breakForm();
+  else if(a==='bed'&&L)breakForm(i);
+  else if(a==='lk'&&L)mut(x=>{const it=x.items[i];if(it.lk)delete it.lk;else it.lk=true});
+  else if(a==='rm'&&L)mut(x=>{x.items.splice(i,1)});
+  else if(a==='add'&&L)mut(x=>{x.items.push({k:'d',id:did})});
+  else if(a==='addall'&&L)mut(x=>{const inL=new Set(x.items.filter(y=>y.k==='d').map(y=>y.id));dances().filter(d=>d.status!=='pending'&&!inL.has(d.id)).forEach(d=>x.items.push({k:'d',id:d.id}))});
+  else if(a==='pubnow')publish();
+  else if(a==='unpub'){
+    if(!await ask('הסתרה','להסתיר את סדר המופע מכל המשתמשים?','הסתרה'))return;
+    delete st.set.published;render();st.db.collection('settings').doc('published').delete().catch(fail);hlog('סדר המופע הוסתר','');
+  }else if(a==='dnew')danceForm();
+  else if(a==='dedit')danceForm(did);
+  else if(a==='dapp'){const x={...st.dn[did],status:'approved'};st.dn[did]=x;render();st.db.collection('dances').doc(did).set(x).catch(fail);hlog('ריקוד אושר',x.name)}
+  else if(a==='ddel'){
+    const d=st.dn[did];if(!d)return;const pend=d.status==='pending';
+    if(!await ask(pend?'דחיית ריקוד':'מחיקת ריקוד',(pend?'לדחות':'למחוק')+' את "'+esc(d.name)+'"? '+(pend?'':'הוא יוסר גם מכל הסדרים. '),pend?'דחייה':'מחיקה'))return;
+    delete st.dn[did];
+    Object.entries(st.ln).forEach(([id,x])=>{if(x.items.some(it=>it.k==='d'&&it.id===did)){x.items=x.items.filter(it=>!(it.k==='d'&&it.id===did));saveLn(id)}});
+    render();st.db.collection('dances').doc(did).delete().catch(fail);hlog(pend?'ריקוד נדחה':'ריקוד נמחק',d.name);
+  }
+});
+$('#view').addEventListener('change',e=>{
+  if(!st.admin||st.view!=='o')return;const t=e.target;
+  if(t.id==='lsel'){st.lid=t.value;rerender()}
+  else if(t.id==='gap')mut(L=>{L.gap=Math.max(0,Math.min(5,Math.round(+t.value||0)))});
+  else if(t.dataset.a==='sp'){const i=+t.closest('.it').dataset.i;mut(L=>{if(t.checked)L.items[i].sp=true;else delete L.items[i].sp})}
+});
 
 // ===== הפעלה – בסוף הקובץ, אחרי שכל הפונקציות הוגדרו =====
 (async()=>{

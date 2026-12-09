@@ -27,22 +27,40 @@ The faint lock icon in the top corner opens a password prompt. An admin can:
 - **Add or remove Saturday** from the schedule. Hiding Saturday keeps its existing bookings and classes; they reappear when it is turned back on.
 - **Reset** all rehearsals, optionally with the fixed timetable too. This cannot be undone.
 
+## Show order
+
+**For everyone**
+- **🎭 הוספת ריקוד** — anyone can propose a dance: creator name, dance name, song name, a link to the song, piece length (like `3:30`) and dancers. A proposed dance waits for admin approval and is not visible to anyone else.
+- **סדר המופע** — once admin releases an order, a tab appears showing only the numbered dance names, breaks (☕) and speeches (🎤). Dancers, creators and songs are never shown.
+
+**For admin** (two extra tabs)
+- **ריקודים** — all dances. Proposed dances wait here with ✔ approve, ✎ edit and ✕ reject. Admin can also add, edit and delete dances; deleting one removes it from every order.
+- **סדר המופע** — build one or more orders (new, duplicate, rename, delete):
+  - **Drag** the ⠿ handle to reorder. Add a **break** (☕, with an optional length in minutes) and tick **🎤 נאום** on any dance.
+  - **Clash highlight** — a dance turns red when the same dancer appears in another dance too close by. **מרווח בין הופעות** sets how many dances must separate them (default 1, so only back-to-back is a clash; 0 turns the check off). A break between two dances counts as enough separation. Names are compared ignoring case and extra spaces.
+  - **🔒 Lock** keeps a dance (or break) on its row — for example "first", "last" or "number 15". Dragging other dances never moves a locked one.
+  - **🎲 יצירת סדר** fills every unlocked dance in a random order that respects the spacing rule. Locked items and breaks stay where they are. If no clash-free order exists, it picks the closest one and says how many dances still clash.
+  - **פרסום לכולם** copies the current order for everyone to see; **הסתרה** takes it down. Later edits to the draft stay private until **עדכון הפרסום** is pressed.
+
+Dancers are matched by exact name, so type each dancer the same way in every dance. When admin edits a dance, the names already in use are offered as buttons to click.
+
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `index.html` | The whole app: layout, styling and logic in one file. |
+| `Sortable.min.js` | [SortableJS](https://github.com/SortableJS/Sortable) 1.15.2 (MIT licence), the drag-and-drop library for the show order. |
 | `icon.png` | Icon for the browser tab and phone home screen. |
 
 ## Where the data lives
 
 No data is stored in this repository. The page talks to a separate **Google Apps Script web app** backed by a Google Sheet, whose address is set in the `API_URL` line of `index.html`. That script is not part of this repository. It must answer three requests:
 
-- `getAll` — return all bookings, classes and settings (plus history for an admin).
-- `write` — save or delete a single record (in `bookings`, `classes`, `history` or `settings`).
+- `getAll` — return all bookings, classes and settings (plus history, dances and draft orders for an admin only).
+- `write` — save or delete a single record (in `bookings`, `classes`, `history`, `settings`, `dances` or `lineups`). Visitors may only add a *new* dance, and only as pending; everything else about dances, and all of `lineups` and `settings`, is admin only.
 - `check` — verify the admin password.
 
-The admin password is checked by that script and is not stored in this repository. After changing the script, publish a new version (Deploy → Manage deployments → Edit → New version) — the address stays the same.
+The admin password is checked by that script and is not stored in this repository. Keep your copy of the script, which contains the password, out of this repository. After changing the script, publish a new version (Deploy → Manage deployments → Edit → New version) — the address stays the same.
 
 ## Running it
 
