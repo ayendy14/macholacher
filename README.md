@@ -30,21 +30,21 @@ The faint lock icon in the top corner opens a password prompt. An admin can:
 ## Show order
 
 **For everyone**
-- **🎭 הוספת ריקוד** — anyone can propose a dance: creator's full name, dance name, song name, the **song file** (MP3 or similar, up to 15 MB — uploaded to Google Drive), piece length (like `3:30`, filled in automatically from the song) and dancers' full names. A proposed dance waits for admin approval and is not visible to anyone else.
-- **Updating a dance** — in the same form, choose **עדכון ריקוד ששלחתי**. On the same phone or computer, earlier dances can be picked from a list to fill the form. Send it with the same dance name; without a new file, the old song is kept. The update also waits for admin approval.
-- **סדר המופע** — once admin releases an order, a tab appears showing only the numbered dance names, breaks (☕) and speeches (🎤). Dancers, creators and songs are never shown.
+- **🎭 הוספת ריקוד** — anyone can propose a dance: creator's full name, dance name, song name, an optional YouTube/Spotify **link**, the **song file** (MP3 or similar, up to 15 MB — uploaded to Google Drive), piece length (like `3:30`, filled in automatically from the song) and dancers' full names. A proposed dance waits for admin approval and is not visible to anyone else. Sending a dance again under the same name lets admin replace the earlier one.
+- **סדר המופע** — once admin releases an order, a tab appears showing only the numbered dance names, breaks (☕) and texts (📝, read before the dance). Dancers, creators, songs and links are never shown.
 
 **For admin** (two extra tabs)
-- **ריקודים** — all dances, with ▶ to listen and 📁 to open the song in Google Drive. Proposed dances wait here with ✔ approve, ✎ edit and ✕ reject.
-  - A proposal with the same name as an existing dance is matched to it automatically (or pick the match by hand under **מחליף את**), with a summary of what changed. **✔ אישור והחלפה** replaces the old dance, which keeps its place in every order; a new song replaces the old one, which goes to the Drive trash.
-  - Admin can also add, edit and delete dances; deleting one removes it from every order.
+- **ריקודים** — all dances, with ▶ to listen, 📁 to open the song in Google Drive and 🔗 for a dance that only has a link. Proposed dances wait here with ✔ approve, ✎ edit and ✕ reject.
+  - A proposal with the same name as an existing dance is offered as a replacement (or pick the match by hand under **מחליף את**), with a summary of what changed. **✔ אישור והחלפה** replaces the old dance, which keeps its place in every order; a new song replaces the old one, which goes to the Drive trash.
+  - Admin can also add, edit and delete dances; deleting one removes it from every order. In the edit form a song can be uploaded, or **picked from the Drive folder** — for files dropped into the folder by hand (any size; files over 15 MB just load more slowly in the player). Files in the folder that no dance uses are listed at the bottom of the tab.
 - **סדר המופע** — build one or more orders (new, duplicate, rename, delete):
-  - **Drag** the ⠿ handle to reorder. Add a **break** (☕, with an optional length in minutes) and tick **🎤 נאום** on a dance that has a speech with it (the tick moves together with the dance).
+  - **Drag** the ⠿ handle to reorder. Add a **break** (☕, with an optional length in minutes) and tick **📝 טקסט** on a dance that has a text read before it (the tick moves together with the dance).
   - **Clash highlight** — a dance turns red when the same dancer appears in another dance too close by. **מרווח בין הופעות** sets how many dances must separate them (default 1, so only back-to-back is a clash; 0 turns the check off). A break between two dances counts as enough separation. Names are compared ignoring case and extra spaces.
   - **🔒 Lock** keeps a dance (or break) on its row — for example "first", "last" or "number 15". Dragging other dances never moves a locked one.
   - **🎲 יצירת סדר** fills every unlocked dance in a random order that respects the spacing rule. Locked items and breaks stay where they are. If no clash-free order exists, it picks the closest one and says how many dances still clash.
-  - **פרסום לכולם** copies the current order for everyone to see. Later edits to the draft stay private until **עדכון הפרסום** is pressed. **ביטול הפרסום** takes it down for everyone, and is always available while something is published.
-  - **▶ ניגון כל הסדר** — the run-through player plays every song in order, one after another, in a bar at the bottom of the screen. ▶ on a dance starts from there. It stops at each break (press **הבא** to go on), skips dances that have no song and says which, and loads the next song in advance. Turning off **המשך אוטומטי** makes it stop after every song.
+  - **פרסום לכולם** copies the current order for everyone to see, and sorts the Drive folder by it (below). Later edits to the draft stay private until **עדכון הפרסום** is pressed. **ביטול הפרסום** takes it down for everyone, and is always available while something is published.
+  - **🔢 סידור תיקיית הדרייב לפי הסדר הזה** renames the songs in the Drive folder to `01 - dance - creator.mp3`, `02 - …` by the order's numbering, so the folder (or a download of it) plays in show order anywhere. The same files are renamed each time, nothing is copied. Songs of dances not in the order lose their number and sort last.
+  - **▶ ניגון כל הסדר** — the run-through player plays the songs in order in a bar at the bottom of the screen. After every song (and at each break) it **pauses** with the next dance ready, and shows a reminder when a text comes first; press **▶ המשך** to play it. ▶ on a dance starts from there. It skips dances that have no song file and says which, and loads the next song in advance.
 
 Dancers are matched by exact name, so type each dancer the same way in every dance. When admin edits a dance, the names already in use are offered as buttons to click.
 
@@ -65,9 +65,10 @@ No data is stored in this repository. The page talks to a separate **Google Apps
 - `upChunk` and `putDance` — upload a song in 3 MB pieces, then save a dance. Visitors may only add a *new* dance, and it is always pending.
 - `approve` — admin approves a proposal, as a new dance or replacing an existing one.
 - `getAudio` — admin only: a song, in pieces, for the run-through player.
+- `listMusic` and `sortMusic` — admin only: list the audio files in the music folder, and number the songs by an order.
 - `check` — verify the admin password.
 
-Songs are stored in a Google Drive folder called **מוזיקה - סדר המופע**, in the Drive of the account that owns the script, named "dance – creator". The script only ever moves files in that folder to the Drive trash, never anywhere else. To create the folder and allow Drive access, run the `setup` function once from the Apps Script editor.
+Songs are stored in a Google Drive folder called **מוזיקה - סדר המופע**, in the Drive of the account that owns the script, named "dance – creator" (with a show-order number in front once sorted). The script only ever moves files in that folder to the Drive trash, never anywhere else. To create the folder and allow Drive access, run the `setup` function once from the Apps Script editor.
 
 The admin password is checked by that script and is not stored in this repository. Keep your copy of the script, which contains the password, out of this repository. After changing the script, publish a new version (Deploy → Manage deployments → Edit → New version) — the address stays the same.
 
