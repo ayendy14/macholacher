@@ -70,6 +70,8 @@ No data is stored in this repository. The page talks to a separate **Google Apps
 
 Songs are stored in a Google Drive folder called **מוזיקה - סדר המופע**, in the Drive of the account that owns the script, named "dance – creator" (with a show-order number in front once sorted). The script only ever moves files in that folder to the Drive trash, never anywhere else. To create the folder and allow Drive access, run the `setup` function once from the Apps Script editor.
 
+In the Sheet, rows are kept grouped by kind — classes, bookings, dances, orders, settings, then history — each group in the order it was added. To group rows saved before this, run the `tidy` function once from the Apps Script editor; it only moves rows and is safe to run again.
+
 The admin password is checked by that script and is not stored in this repository. Keep your copy of the script, which contains the password, out of this repository. After changing the script, publish a new version (Deploy → Manage deployments → Edit → New version) — the address stays the same.
 
 ## Running it
