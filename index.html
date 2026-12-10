@@ -882,7 +882,7 @@ function danceForm(id){
   const kn=new Map();if(adm)dances().forEach(x=>dl(x).forEach((nm,k)=>{if(!kn.has(k))kn.set(k,nm)}));
   $('#box').innerHTML=`<h2>${id?'עריכת ריקוד':adm?'ריקוד חדש':'הוספת ריקוד'}</h2>
   <label>שם היוצרת${adm?'':' *'}</label><input id="dc" maxlength="40" placeholder="שם מלא" value="${esc(o.creator)}">
-  <label>שם הריקוד <small style="font-weight:400">(אם ריק: שם השיר, ואם גם הוא ריק: שם היוצרת)</small></label><input id="nm" maxlength="60" value="${esc(o.name)}">
+  <label>שם הריקוד</label><input id="nm" maxlength="60" value="${esc(o.name)}">
   <div class="row"><div><label>שם השיר</label><input id="sg" maxlength="80" value="${esc(o.song)}"></div><div><label>אורך הקטע (דק׳:שנ׳)</label><input id="ln" dir="ltr" maxlength="5" placeholder="3:30" value="${lenTxt(o.len)}"></div></div>
   ${adm?'':'<p class="hint" style="margin:10px 0 0">* צריך קובץ שיר <b>או</b> קישור – אחד מהם מספיק.</p>'}<label>קישור לשיר (יוטיוב / ספוטיפיי${adm?', לא חובה':''})</label><input id="slk" dir="ltr" maxlength="300" placeholder="https://" value="${esc(o.link||'')}">
   <label>קובץ השיר (MP3 או דומה, עד 15MB)</label>${d&&d.file?`<div class="hint" style="margin:0 0 4px">🎵 קובץ נוכחי: <bdi>${esc(d.file.name)}</bdi>. בחירת קובץ חדש תחליף אותו.${adm?' <label class="ck" style="display:inline-flex;margin-inline-start:8px"><input type="checkbox" id="rmf"> הסרת השיר</label>':''}</div>`:''}<input type="file" id="fl" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac">
