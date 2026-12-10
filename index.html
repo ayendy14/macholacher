@@ -412,10 +412,10 @@ function open(o){
   const hrs=(a,b)=>{const r=[];for(let h=a;h<=b;h++)r.push([h,String(h).padStart(2,'0')]);return r};
   const end=o.start+(o.dur||60);
   const mins=v=>{const a=MINS.slice();if(!a.includes(v))a.push(v),a.sort((x,y)=>x-y);return a.map(m=>[m,String(m).padStart(2,'0')])};  // שומרים דקות ישנות (למשל 11:05) כדי שלא ישתנו בשמירה
-  const when=cls?`<div><label>יום</label><select id="dy">${opts(DAYS.slice(0,Math.max(ND(),(o.wd||0)+1)).map((d,i)=>[i,d]),o.wd)}</select></div>`:`<div><label>תאריך</label><input type="date" id="dt" value="${o.date||''}"></div>`;
+  const when=cls&&o.on?`<div><label>תאריך</label><input value="${dm(o.on)}" disabled></div>`:cls?`<div><label>יום</label><select id="dy">${opts(DAYS.slice(0,Math.max(ND(),(o.wd||0)+1)).map((d,i)=>[i,d]),o.wd)}</select></div>`:`<div><label>תאריך</label><input type="date" id="dt" value="${o.date||''}"></div>`;
   const len=adm?`<label>שעת סיום</label><div class="tp"><select id="eh">${opts(hrs(S0/60,S1/60),Math.floor(end/60))}</select><b>:</b><select id="em">${opts(mins(end%60),end%60)}</select></div>`
                :`<label>משך</label><div class="seg" id="du"></div>`;
-  $('#box').innerHTML=`<h2>${cls?(isNew?'שיעור קבוע חדש':'שיעור קבוע'):isNew?'הזמנת חזרה':'עריכת חזרה'}</h2>
+  $('#box').innerHTML=`<h2>${cls?(isNew?'שיעור קבוע חדש':o.on?'שיעור קבוע · רק ב-'+dm(o.on):'שיעור קבוע'):isNew?'הזמנת חזרה':'עריכת חזרה'}</h2>
   <label>${cls?'שם השיעור':'שם היוצרת'}</label><input id="nm" value="${esc(cls?o.title:o.name)}" maxlength="40">
   <div class="row"><div><label>סטודיו</label><select id="st">${opts([['A',SN.A],['B',SN.B]],o.studio)}</select></div>${when}</div>
   <label>שעת התחלה</label>
@@ -425,8 +425,8 @@ function open(o){
   ${adm&&!cls?`<div class="cks"><label class="ck" style="flex:none;font-size:18px" title="נעול" aria-label="נעול"><input type="checkbox" id="lk" ${o.locked?'checked':''}> 🔒</label><label class="ck" style="flex:none" title="הדגשה (למשל ריצה כללית)"><input type="checkbox" id="hlc" ${o.hl?'checked':''}> ⭐ הדגשה</label></div>`:''}<label>צבע</label><div class="cp"><div class="wh"><div class="ring" id="ring"></div><div class="mk" id="mk"></div><div class="pv" id="pv"></div></div>${adm?`<div class="sw" id="sw"><i data-c="${BLK}" style="background:${BLK}" title="שחור"></i><i data-c="${GRAY}" style="background:${GRAY}" title="אפור"></i></div>`:''}</div>
   <div class="err" id="er"></div>
   <div class="acts"><button class="btn pri" id="sv">שמירה</button><button class="btn" id="cn">ביטול</button><span class="sp"></span>${isNew?'':`<button class="btn del" id="rm">${cls&&o.on?'מחיקה רק מ-'+dm(o.on):'מחיקה'}</button>`}</div>
-  ${cls&&o.on?`<p class="hint">מחיקה מכאן מורידה את השיעור רק מ-${dm(o.on)}. שינויים בשעה או בשם חלים על כל השבועות.</p>`:''}
-  ${cls&&!o.on&&offSoon(o).length?`<p class="hint" id="offs">נמחק רק בתאריכים: ${offSoon(o).map(k=>`${dm(k)} <button type="button" class="lnk" data-k="${k}">החזרה</button>`).join(' · ')}</p>`:''}`;
+  ${cls&&o.on?`<p class="hint">שינוי או מחיקה מכאן חלים רק על ${dm(o.on)}. לשינוי בכל השבועות – בלשונית "מערכת שעות קבועה".</p>`:''}
+  ${cls&&!o.on&&offSoon(o).length?`<p class="hint" id="offs">שונה או נמחק רק בתאריכים: ${offSoon(o).map(k=>`${dm(k)} <button type="button" class="lnk" data-k="${k}">החזרה</button>`).join(' · ')}</p>`:''}`;
   paint();paintTime();$('#m').classList.add('on');
   dirty=false;$('#box').oninput=$('#box').onchange=()=>{dirty=true};
   // שינוי שעת ההתחלה (במצב מנהל) מזיז את שעת הסיום כך שהמשך נשמר
@@ -436,7 +436,10 @@ function open(o){
   if(adm){$('#eh').onchange=paintTime;$('#em').onchange=paintTime}
   else $('#du').onclick=e=>{const b=e.target.closest('button');if(b){pDur=+b.dataset.d;dirty=true;paintTime()}};
   $('#cn').onclick=close;$('#sv').onclick=save;if(!isNew)$('#rm').onclick=remove;
-  if($('#offs'))$('#offs').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;close();setOff(o.id,b.dataset.k,false);toast('השיעור הוחזר ל-'+dm(b.dataset.k))};
+  if($('#offs'))$('#offs').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;
+    const t=Object.values(st.bk).find(x=>x.of!==o.id&&x.studio===o.studio&&x.date===b.dataset.k&&clash(o,x));
+    if(t)return $('#er').textContent=('אי אפשר להחזיר – בתאריך הזה כבר יש חזרה של '+t.name+' ('+tm(t.start)+'–'+tm(t.start+t.dur)+')');
+    close();setOff(o.id,b.dataset.k,false);toast('השיעור הוחזר ל-'+dm(b.dataset.k))};
 }
 function paintTime(){
   const L={30:'30 דק׳',45:'45 דק׳',60:'שעה'};
@@ -494,6 +497,13 @@ function save(){
   if(!name)return er('נא להזין שם.');
   if(dur<=0)return er('שעת הסיום חייבת להיות אחרי ההתחלה.');
   if(start+dur>S1)return er('החזרה חורגת משעת הסגירה ('+tm(S1)+').');
+  if(cls&&cur.on){                                  // מהלוז הרגיל: השינוי רק לתאריך הזה – השיעור יורד מהתאריך, ובמקומו חזרה נעולה עם השינויים
+    const k=cur.on,c=st.cl[cur.id],w=new Date(k+'T00:00').getDay();if(!c)return close();
+    if(studio===c.studio&&start===c.start&&dur===c.dur&&name===c.title&&color===c.color)return close();   // לא שונה כלום
+    for(const [cid,o] of Object.entries(st.cl))if(cid!==cur.id&&o.studio===studio&&o.wd===w&&!isOff(o,k)&&clash(me,o))return er('מתנגש עם השיעור: '+o.title);
+    for(const b of Object.values(st.bk))if(b.studio===studio&&b.date===k&&clash(me,b))return er('מתנגש עם '+b.name+' ('+tm(b.start)+'–'+tm(b.start+b.dur)+')');
+    close();oneDay(cur.id,k,{studio,date:k,start,dur,name,color,locked:true,hl:false,of:cur.id});return;
+  }
   if(cls){
     const w=+$('#dy').value;
     for(const [id,c] of Object.entries(st.cl))if(c.studio===studio&&c.wd===w&&id!==cur.id&&clash(me,c))return er('מתנגש עם השיעור: '+c.title);
@@ -521,11 +531,22 @@ function save(){
   if(old)st.db.collection('history').doc(uid()).set({ts:Date.now()-1,action:'↳ היה',by:name,text:sum(old)}).catch(()=>{});
 }
 // ----- מחיקת שיעור קבוע מתאריך אחד בלבד (מנהל, מתוך הלוז הרגיל) -----
+function withOff(c,k,on){
+  const old=key(new Date(Date.now()-60*864e5));                                       // תאריכים שעברו לפני חודשיים נמחקים מהרשימה
+  const off=(Array.isArray(c.off)?c.off:[]).filter(x=>x!==k&&x>=old);if(on)off.push(k);off.sort();
+  const x={...c};if(off.length)x.off=off;else delete x.off;return x;
+}
+// שינוי שיעור קבוע לתאריך אחד: קודם השיעור יורד מהתאריך (כדי שהשרת לא יראה התנגשות), ואז נשמרת חזרה נעולה במקומו
+async function oneDay(id,k,b){
+  const c=st.cl[id];if(!c)return;
+  const x=withOff(c,k,true),bid=uid();st.cl[id]=x;st.bk[bid]=b;render();
+  try{await st.db.collection('classes').doc(id).set(x);await st.db.collection('bookings').doc(bid).set(b);toast('השינוי נשמר רק ל-'+dm(k))}catch(e){fail()}
+  st.db.collection('history').doc(uid()).set({ts:Date.now(),action:'שיעור שונה לתאריך אחד',by:'מנהל',text:c.title+' → '+b.name+' · '+SN[b.studio]+' · '+DAYS[c.wd]+' '+dm(k)+' '+tm(b.start)+'–'+tm(b.start+b.dur)}).catch(()=>{});
+}
 function setOff(id,k,on){
   const c=st.cl[id];if(!c)return;
-  const old=key(new Date(Date.now()-60*864e5));                                       // ביטולים שעברו לפני חודשיים נמחקים
-  let off=(Array.isArray(c.off)?c.off:[]).filter(x=>x!==k&&x>=old);if(on)off.push(k);off.sort();
-  const x={...c};if(off.length)x.off=off;else delete x.off;
+  const x=withOff(c,k,on);
+  if(!on)Object.entries(st.bk).forEach(([bid,b])=>{if(b.of===id&&b.date===k){delete st.bk[bid];st.db.collection('bookings').doc(bid).delete().catch(fail)}});   // החזרה מבטלת גם שינוי חד-פעמי
   st.cl[id]=x;render();st.db.collection('classes').doc(id).set(x).catch(fail);
   st.db.collection('history').doc(uid()).set({ts:Date.now(),action:on?'שיעור נמחק מתאריך אחד':'שיעור הוחזר לתאריך',by:'מנהל',text:c.title+' · '+SN[c.studio]+' · '+DAYS[c.wd]+' '+dm(k)+' '+tm(c.start)+'–'+tm(c.start+c.dur)}).catch(()=>{});
 }
