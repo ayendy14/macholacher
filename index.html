@@ -47,9 +47,6 @@ button,select,input{font:inherit;color:inherit}
 .ev.cls{background-image:repeating-linear-gradient(135deg,#0000 0 6px,#ffffff30 6px 12px);cursor:default}
 .perm .ev.cls{cursor:pointer}
 .adm .ev.cls[data-t="c"]{cursor:pointer}
-.ev.off{background:repeating-linear-gradient(135deg,#fff 0 6px,#f1f1f1 6px 12px)!important;color:var(--mut)!important;border:2px dashed #bdbdbd;box-shadow:none;pointer-events:none}   /* שיעור שבוטל רק בתאריך הזה: המשבצת פנויה להזמנה */
-.ev.off small{direction:rtl;text-align:start}
-.offb{position:absolute;z-index:4;top:2px;left:2px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:#fff;box-shadow:0 1px 3px #0003;pointer-events:auto;cursor:pointer;font-size:13px;line-height:1;padding:0;color:var(--dk)}   /* נשאר לחיץ גם מעל חזרה שהוזמנה במשבצת שהתפנתה */
 .ev.hl{z-index:2;outline:2px solid #fff;animation:glow 1.6s ease-in-out infinite}
 @keyframes glow{0%,100%{box-shadow:0 0 4px 1px var(--g)}50%{box-shadow:0 0 14px 5px var(--g)}}
 @media (prefers-reduced-motion:reduce){.ev.hl{animation:none;box-shadow:0 0 10px 4px var(--g)}}
@@ -228,7 +225,8 @@ const st={set:{},week:null,day:null,pw:0,view:'s',bk:{},cl:{},lg:{},dn:{},ln:{},
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const tm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-const isOff=(c,k)=>!!(c&&Array.isArray(c.off)&&c.off.includes(k));                 // שיעור קבוע שבוטל רק בתאריך k
+const isOff=(c,k)=>!!(c&&Array.isArray(c.off)&&c.off.includes(k));                 // שיעור קבוע שנמחק רק בתאריך k
+const offSoon=c=>(Array.isArray(c.off)?c.off:[]).filter(k=>k>=key(new Date()));      // תאריכים כאלה מהיום והלאה
 const dm=k=>{const q=String(k).split('-');return +q[2]+'.'+ +q[1]};                 // 2027-01-04 -> 4.1
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const wd=k=>new Date(k+'T00:00').getDay();
@@ -335,16 +333,11 @@ function grid(perm){
   days.forEach((d,j)=>['A','B'].forEach(s=>{
     const i=wds[j],k=key(d),t=!perm&&k===tk;
     h+=`<div class="col ${s==='A'?'df':''} ${t?'t '+(s==='A'?'ts':'te'):''}" data-d="${k}" data-w="${i}" data-s="${s}">${slots}`;
-    Object.entries(st.cl).filter(([,c])=>c.studio===s&&c.wd===i).forEach(([id,c])=>h+=!perm&&isOff(c,k)?offEvt(id,c,k):evt(id,c,'cls','c'));
+    Object.entries(st.cl).filter(([,c])=>c.studio===s&&c.wd===i).forEach(([id,c])=>{if(perm||!isOff(c,k))h+=evt(id,c,'cls','c')});
     if(!perm)Object.entries(st.bk).filter(([,b])=>b.studio===s&&b.date===k).forEach(([id,b])=>h+=evt(id,b,(b.locked?'cls ':'')+(b.hl?'hl':''),'b'));
     h+='</div>';
   }));
   $('#view').innerHTML=`<div class="scroll ${perm?'perm':''} ${st.admin?'adm':''} ${st.anim}">${h}</div></div>`;st.anim='';
-}
-// שיעור שבוטל בתאריך הזה בלבד: מוצג מקווקו, לא חוסם הזמנות; המנהל יכול להחזיר אותו
-function offEvt(id,c,k){
-  const ht=c.dur/30*H-2;
-  return `<div class="ev off" data-id="${id}" data-t="o" style="top:${(c.start-S0)/30*H}px;height:${ht}px"><b>בוטל</b>${ht>30?`<small><s>${esc(c.title)}</s></small>`:''}${st.admin?`<button class="offb" data-id="${id}" data-d="${k}" title="החזרת השיעור בתאריך הזה" aria-label="החזרת השיעור">↺</button>`:''}</div>`;
 }
 function evt(id,e,cls,t){
   const ht=e.dur/30*H-2;
@@ -365,9 +358,8 @@ $('#today').onclick=()=>{const w=start(),a=w<st.week?'aR':'aL';st.week=w;st.day=
 $('#view').onclick=e=>{
   if(!st.db||st.view==='h'||st.view==='o'||st.view==='d')return;
   const ev=e.target.closest('.ev'),col=e.target.closest('.col'),perm=st.view==='p';if(!col)return;
-  const rb=e.target.closest('.offb');if(rb){if(st.admin)restoreClass(rb.dataset.id,rb.dataset.d);return}
   if(ev){const id=ev.dataset.id;
-    if(ev.dataset.t==='c'){if(perm)open({mode:'c',id,...st.cl[id]});else if(st.admin)classDay(id,col.dataset.d);return}
+    if(ev.dataset.t==='c'){if(perm)open({mode:'c',id,...st.cl[id]});else if(st.admin)open({mode:'c',id,...st.cl[id],on:col.dataset.d});return}   // מהלוז הרגיל: מחיקה רק מהתאריך הזה
     if(st.bk[id]&&st.bk[id].locked&&!st.admin)return;open({mode:'b',id,...st.bk[id]});return}
   const sl=e.target.closest('.sl');if(!sl)return;
   // לחיצה בחצי העליון של המשבצת = xx:00 / xx:30, בחצי התחתון = xx:15 / xx:45
@@ -432,7 +424,9 @@ function open(o){
   <div class="sum" id="sm"></div>
   ${adm&&!cls?`<div class="cks"><label class="ck" style="flex:none;font-size:18px" title="נעול" aria-label="נעול"><input type="checkbox" id="lk" ${o.locked?'checked':''}> 🔒</label><label class="ck" style="flex:none" title="הדגשה (למשל ריצה כללית)"><input type="checkbox" id="hlc" ${o.hl?'checked':''}> ⭐ הדגשה</label></div>`:''}<label>צבע</label><div class="cp"><div class="wh"><div class="ring" id="ring"></div><div class="mk" id="mk"></div><div class="pv" id="pv"></div></div>${adm?`<div class="sw" id="sw"><i data-c="${BLK}" style="background:${BLK}" title="שחור"></i><i data-c="${GRAY}" style="background:${GRAY}" title="אפור"></i></div>`:''}</div>
   <div class="err" id="er"></div>
-  <div class="acts"><button class="btn pri" id="sv">שמירה</button><button class="btn" id="cn">ביטול</button><span class="sp"></span>${isNew?'':'<button class="btn del" id="rm">מחיקה</button>'}</div>`;
+  <div class="acts"><button class="btn pri" id="sv">שמירה</button><button class="btn" id="cn">ביטול</button><span class="sp"></span>${isNew?'':`<button class="btn del" id="rm">${cls&&o.on?'מחיקה רק מ-'+dm(o.on):'מחיקה'}</button>`}</div>
+  ${cls&&o.on?`<p class="hint">מחיקה מכאן מורידה את השיעור רק מ-${dm(o.on)}. שינויים בשעה או בשם חלים על כל השבועות.</p>`:''}
+  ${cls&&!o.on&&offSoon(o).length?`<p class="hint" id="offs">נמחק רק בתאריכים: ${offSoon(o).map(k=>`${dm(k)} <button type="button" class="lnk" data-k="${k}">החזרה</button>`).join(' · ')}</p>`:''}`;
   paint();paintTime();$('#m').classList.add('on');
   dirty=false;$('#box').oninput=$('#box').onchange=()=>{dirty=true};
   // שינוי שעת ההתחלה (במצב מנהל) מזיז את שעת הסיום כך שהמשך נשמר
@@ -442,6 +436,7 @@ function open(o){
   if(adm){$('#eh').onchange=paintTime;$('#em').onchange=paintTime}
   else $('#du').onclick=e=>{const b=e.target.closest('button');if(b){pDur=+b.dataset.d;dirty=true;paintTime()}};
   $('#cn').onclick=close;$('#sv').onclick=save;if(!isNew)$('#rm').onclick=remove;
+  if($('#offs'))$('#offs').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;close();setOff(o.id,b.dataset.k,false);toast('השיעור הוחזר ל-'+dm(b.dataset.k))};
 }
 function paintTime(){
   const L={30:'30 דק׳',45:'45 דק׳',60:'שעה'};
@@ -525,33 +520,22 @@ function save(){
   log(old?'נערך':rep>1?'הוזמן ('+rep+' שבועות)':'הוזמן',items[0].x);
   if(old)st.db.collection('history').doc(uid()).set({ts:Date.now()-1,action:'↳ היה',by:name,text:sum(old)}).catch(()=>{});
 }
-// ----- ביטול שיעור קבוע לשבוע אחד בלבד (מנהל, מתוך לוח החזרות) -----
+// ----- מחיקת שיעור קבוע מתאריך אחד בלבד (מנהל, מתוך הלוז הרגיל) -----
 function setOff(id,k,on){
   const c=st.cl[id];if(!c)return;
   const old=key(new Date(Date.now()-60*864e5));                                       // ביטולים שעברו לפני חודשיים נמחקים
   let off=(Array.isArray(c.off)?c.off:[]).filter(x=>x!==k&&x>=old);if(on)off.push(k);off.sort();
   const x={...c};if(off.length)x.off=off;else delete x.off;
   st.cl[id]=x;render();st.db.collection('classes').doc(id).set(x).catch(fail);
-  st.db.collection('history').doc(uid()).set({ts:Date.now(),action:on?'שיעור בוטל לתאריך אחד':'שיעור הוחזר',by:'מנהל',text:c.title+' · '+SN[c.studio]+' · '+DAYS[c.wd]+' '+dm(k)+' '+tm(c.start)+'–'+tm(c.start+c.dur)}).catch(()=>{});
-}
-function classDay(id,k){
-  const c=st.cl[id];if(!c)return;
-  $('#box').innerHTML=`<h2>${esc(c.title)}</h2><p>שיעור קבוע · ${SN[c.studio]} · יום ${DAYS[c.wd]} · ${tm(c.start)}–${tm(c.start+c.dur)}</p>
-  <div class="acts" style="flex-direction:column"><button class="btn del" id="c1">ביטול השיעור רק בתאריך ${dm(k)}</button><button class="btn" id="c2">עריכת השיעור הקבוע (כל השבועות)</button><button class="btn" id="n">סגירה</button></div>
-  <p class="hint">הביטול חל רק על ${dm(k)}: השיעור יוצג מקווקו, והמשבצת תתפנה להזמנת חזרות בתאריך הזה. בשאר השבועות השיעור נשאר. אפשר להחזיר אותו בכל רגע (↺).</p>`;
-  $('#m').classList.add('on');$('#n').onclick=close;
-  $('#c1').onclick=()=>{close();setOff(id,k,true);toast('השיעור בוטל ב-'+dm(k))};
-  $('#c2').onclick=()=>{close();open({mode:'c',id,...st.cl[id]})};
-}
-async function restoreClass(id,k){
-  const c=st.cl[id];if(!c)return;
-  const hit=Object.values(st.bk).filter(b=>b.studio===c.studio&&b.date===k&&clash(c,b));
-  if(!await ask('החזרת השיעור','להחזיר את "'+esc(c.title)+'" בתאריך '+dm(k)+'?'+(hit.length?' שימו לב: בזמן הזה כבר הוזמנה חזרה ('+hit.map(b=>esc(b.name)).join(', ')+'), והיא תישאר – כדאי לתאם או להזיז אותה.':''),'החזרה'))return;
-  setOff(id,k,false);toast('השיעור הוחזר');
+  st.db.collection('history').doc(uid()).set({ts:Date.now(),action:on?'שיעור נמחק מתאריך אחד':'שיעור הוחזר לתאריך',by:'מנהל',text:c.title+' · '+SN[c.studio]+' · '+DAYS[c.wd]+' '+dm(k)+' '+tm(c.start)+'–'+tm(c.start+c.dur)}).catch(()=>{});
 }
 async function remove(){
-  if(!await ask('מחיקה','למחוק?','מחיקה'))return;
   const id=cur.id;
+  if(cur.mode==='c'&&cur.on){
+    const k=cur.on;if(!await ask('מחיקה','למחוק את "'+esc(cur.title)+'" רק בתאריך '+dm(k)+'? בשאר השבועות השיעור נשאר.','מחיקה'))return;
+    close();setOff(id,k,true);return;
+  }
+  if(!await ask('מחיקה','למחוק?','מחיקה'))return;
   if(cur.mode==='c'){const c=st.cl[id];delete st.cl[id];close();render();st.db.collection('classes').doc(id).delete().catch(fail);log('שיעור נמחק',c)}
   else{const b=st.bk[id];delete st.bk[id];close();render();st.db.collection('bookings').doc(id).delete().catch(fail);log('נמחק',b)}
 }

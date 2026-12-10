@@ -19,7 +19,7 @@ A small, single-page website for booking rehearsal time in two dance studios ahe
 The faint lock icon in the top corner opens a password prompt. Admin gets a strip of tabs (schedule, fixed timetable, show order, dances, history) and a **⚙️ הגדרות** menu for the show date, Saturday and reset. An admin can:
 
 - Maintain the **fixed weekly timetable** (מערכת שעות קבועה) of regular classes, which block those slots every week.
-- **Cancel a fixed class for one date only** — click the class in the weekly schedule and choose **ביטול השיעור רק בתאריך…**. It shows dashed as "בוטל" on that date (everyone sees it), and the slot can be booked that day; every other week is unchanged. The ↺ button on it brings the class back, with a warning if a rehearsal was booked there meanwhile.
+- **Delete a fixed class from one date only** — click the class in the regular schedule (לוז חזרות) and press **מחיקה רק מ-…** in its edit window: it disappears from that date only and the slot can be booked; every other week is unchanged. Deleting from the fixed timetable removes the class for good. Dates deleted this way are listed in the class's window in the fixed timetable, with **החזרה** to bring one back.
 - Create bookings with any start and end time, in black or gray as well as the colour ring, and bypass the one-per-week limit.
 - **Lock** a booking (🔒) so others cannot change it.
 - **Highlight** a booking (⭐) — it glows on the schedule, useful for run-throughs and other key rehearsals.
