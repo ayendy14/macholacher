@@ -107,6 +107,8 @@ h3{margin:18px 0 8px;font-size:15px;display:flex;align-items:center;gap:10px}
 .cres{margin-top:12px}.cbig{font-size:18px}.cbig b{color:var(--acc)}.cnx{color:var(--mut);font-size:13px;margin-top:2px}
 .clist{margin-top:10px}.clist summary{cursor:pointer;color:#555;font-size:13px}.clist ul{margin:6px 0;padding-inline-start:18px;font-size:13px;max-height:40vh;overflow:auto}.clist li{margin:3px 0}.csub{font-size:12px;color:#888;margin-top:6px}
 .nar{display:none}
+.req{color:#c0392b;font-weight:600}.sbox{border:1px solid var(--line);border-radius:10px;padding:2px 12px 12px;margin-top:12px}.sbh{font-size:13px;font-weight:600;margin:10px 0 2px}
+.bad,input.bad,textarea.bad{border-color:#c0392b!important;box-shadow:0 0 0 2px #c0392b33}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:2px 10px;font-size:12px;cursor:pointer}
 .hint{font-size:12px;color:var(--mut);margin:10px 0 0}
@@ -738,7 +740,7 @@ function pubOrder(){
 }
 // ----- תצוגת מנהל: רשימת ריקודים, אישורים והחלפות -----
 const tgtSel={};   // מה כל הצעה ממתינה מחליפה (בחירה ידנית של המנהל)
-const guessT=p=>{const m=dances().filter(a=>a.status!=='pending'&&a.id!==p.id&&norm(a.name)===norm(p.name));return ((m.find(a=>norm(a.creator)===norm(p.creator))||m[0])||{}).id||''};
+const guessT=p=>(dances().find(a=>a.status!=='pending'&&a.id!==p.id&&norm(a.name)===norm(p.name)&&norm(a.creator)===norm(p.creator))||{}).id||'';   // מציעים החלפה רק כששם הריקוד וגם שם היוצרת זהים
 const tgtOf=p=>{const t=p.id in tgtSel?tgtSel[p.id]:guessT(p);return t&&st.dn[t]&&st.dn[t].status!=='pending'&&t!==p.id?t:''};
 function diffTxt(p,t){
   const o=[],ch=(lbl,a,b)=>{if(String(a||'')!==String(b||''))o.push(lbl+': '+(a||'—')+' ← '+(b||'—'))};
@@ -880,20 +882,28 @@ function danceForm(id){
   const adm=st.admin,d=id?st.dn[id]:null,mine=adm?[]:myDances();
   const o=d||{creator:adm?'':((mine[0]||{}).creator||''),name:'',song:'',link:'',len:0,dancers:[]};
   const kn=new Map();if(adm)dances().forEach(x=>dl(x).forEach((nm,k)=>{if(!kn.has(k))kn.set(k,nm)}));
-  $('#box').innerHTML=`<h2>${id?'עריכת ריקוד':adm?'ריקוד חדש':'הוספת ריקוד'}</h2>
-  <label>שם היוצרת${adm?'':' *'}</label><input id="dc" maxlength="40" placeholder="שם מלא" value="${esc(o.creator)}">
+  $('#box').innerHTML=adm?`<h2>${id?'עריכת ריקוד':'ריקוד חדש'}</h2>
+  <label>שם היוצרת</label><input id="dc" maxlength="40" placeholder="שם מלא" value="${esc(o.creator)}">
   <label>שם הריקוד</label><input id="nm" maxlength="60" value="${esc(o.name)}">
   <div class="row"><div><label>שם השיר</label><input id="sg" maxlength="80" value="${esc(o.song)}"></div><div><label>אורך הקטע (דק׳:שנ׳)</label><input id="ln" dir="ltr" maxlength="5" placeholder="3:30" value="${lenTxt(o.len)}"></div></div>
-  ${adm?'':'<p class="hint" style="margin:10px 0 0">* צריך קובץ שיר <b>או</b> קישור – אחד מהם מספיק.</p>'}<label>קישור לשיר (יוטיוב / ספוטיפיי${adm?', לא חובה':''})</label><input id="slk" dir="ltr" maxlength="300" placeholder="https://" value="${esc(o.link||'')}">
+  <label>קישור לשיר (יוטיוב / ספוטיפיי, לא חובה)</label><input id="slk" dir="ltr" maxlength="300" placeholder="https://" value="${esc(o.link||'')}">
   <label>קובץ השיר (MP3 או דומה, עד 15MB)</label>${d&&d.file?`<div class="hint" style="margin:0 0 4px">🎵 קובץ נוכחי: <bdi>${esc(d.file.name)}</bdi>. בחירת קובץ חדש תחליף אותו.${adm?' <label class="ck" style="display:inline-flex;margin-inline-start:8px"><input type="checkbox" id="rmf"> הסרת השיר</label>':''}</div>`:''}<input type="file" id="fl" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac">
   ${adm?`<label>או: בחירה מהתיקייה בדרייב</label><select id="pf"><option value="">${d&&d.file?'— בלי שינוי —':'— בלי —'}</option></select><p class="hint" id="pfh">טוען את רשימת הקבצים…</p>`:''}
-  <label>רקדניות${adm?'':' *'}</label><textarea id="dn" rows="3" maxlength="800" placeholder="שמות מלאים, מופרדים בפסיק">${esc((o.dancers||[]).join(', '))}</textarea>
+  <label>רקדניות</label><textarea id="dn" rows="3" maxlength="800" placeholder="שמות מלאים, מופרדים בפסיק">${esc((o.dancers||[]).join(', '))}</textarea>
   ${kn.size?`<div class="chips" id="chips">${[...kn.values()].sort((a,b)=>a.localeCompare(b,'he')).map(n=>`<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
-  ${adm?'':'<p class="hint">הריקוד יישלח למנהל לאישור, ורק אחרי האישור ייכנס לסדר המופע.</p>'}
   <div class="err" id="er"></div>
-  <div class="acts"><button class="btn pri" id="sv">${adm?'שמירה':'שליחה לאישור'}</button><button class="btn" id="cn">ביטול</button></div>`;
-  $('#m').classList.add('on');dirty=false;$('#box').oninput=$('#box').onchange=()=>{dirty=true};
-  const er=m=>{$('#er').style.color='';$('#er').textContent=m};
+  <div class="acts"><button class="btn pri" id="sv">שמירה</button><button class="btn" id="cn">ביטול</button></div>`:`<h2>הוספת ריקוד</h2>
+  <label>שם היוצרת <span class="req">(חובה)</span></label><input id="dc" maxlength="40" placeholder="שם מלא" value="${esc(o.creator)}">
+  <label>רקדניות <span class="req">(חובה)</span></label><textarea id="dn" rows="3" maxlength="800" placeholder="שמות מלאים, מופרדים בפסיק"></textarea>
+  <div class="sbox" id="sbox"><div class="sbh">השיר <span class="req">(חובה – קובץ או קישור, אחד מספיק)</span></div>
+  <label>קובץ השיר (MP3 או דומה, עד 15MB)</label><input type="file" id="fl" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac">
+  <label>או קישור (יוטיוב / ספוטיפיי)</label><input id="slk" dir="ltr" maxlength="300" placeholder="https://"></div>
+  <input type="hidden" id="nm"><input type="hidden" id="sg"><input type="hidden" id="ln" value="">
+  <p class="hint">הריקוד יישלח למנהל לאישור, ורק אחרי האישור ייכנס לסדר המופע.</p>
+  <div class="err" id="er"></div>
+  <div class="acts"><button class="btn pri" id="sv">שליחה לאישור</button><button class="btn" id="cn">ביטול</button></div>`;
+  $('#m').classList.add('on');dirty=false;$('#box').oninput=$('#box').onchange=e=>{dirty=true;const b=e.target.closest('.bad');if(b)b.classList.remove('bad')};
+  const er=(m,el)=>{$('#er').style.color='';$('#er').textContent=m;$('#box').querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));if(el=el&&$(el)){el.classList.add('bad');el.scrollIntoView({block:'center',behavior:'smooth'})}};   // השדה החסר מסומן באדום
   let autoLen=false;
   if($('#pf'))loadMf().then(l=>{
     if(!$('#pf'))return;const u=usedF(id),fr=(l||[]).filter(f=>!u.has(f.id)&&!(d&&d.file&&d.file.id===f.id));
@@ -919,16 +929,16 @@ function danceForm(id){
   };
   $('#sv').onclick=async()=>{
     const creator=$('#dc').value.trim(),name=($('#nm').value.trim()||$('#sg').value.trim()||creator).slice(0,60);   // בלי שם: שם השיר, ואם אין – שם היוצרת
-    if(!creator)return er('נא להזין את השם המלא של היוצרת.');
+    if(!creator)return er('נא להזין את השם המלא של היוצרת.','#dc');
     const len=parseLen($('#ln').value);if(len===null)return er('אורך הקטע: נא להזין בפורמט 3:30 (או מספר דקות).');
     const seen=new Set(),dancers=[];
     $('#dn').value.split(/[,،;\n]+/).forEach(x=>{x=x.trim().replace(/\s+/g,' ');const k=norm(x);if(x&&!seen.has(k)){seen.add(k);dancers.push(x.slice(0,40))}});
     if(dancers.length>30)return er('יותר מדי רקדניות (עד 30).');
-    if(!adm&&!dancers.length)return er('נא להזין לפחות רקדנית אחת.');
+    if(!adm&&!dancers.length)return er('נא להזין לפחות רקדנית אחת.','#dn');
     const f=$('#fl').files[0],fid=$('#pf')?$('#pf').value:'',link=$('#slk').value.trim();
-    if(link&&!/^https?:\/\/\S+$/i.test(link))return er('הקישור צריך להתחיל ב-https://');
+    if(link&&!/^https?:\/\/\S+$/i.test(link))return er('הקישור צריך להתחיל ב-https://','#slk');
     if(f&&fid)return er('בחרו קובץ חדש או קובץ מהתיקייה – לא את שניהם.');
-    if(!adm&&!f&&!link&&!(d&&d.file))return er('נא לצרף קובץ שיר או קישור לשיר – אחד מהם מספיק.');
+    if(!adm&&!f&&!link&&!(d&&d.file))return er('נא לצרף קובץ שיר או קישור לשיר – אחד מהם מספיק.','#sbox');
     if(f){if(!f.size)return er('הקובץ ריק.');if(f.size>MAXB)return er('הקובץ גדול מ-15MB. נסו לשמור אותו כ-MP3.');if(!/^audio\//.test(f.type)&&!AUD.test(f.name))return er('זה לא נראה כמו קובץ שמע.')}
     const x={creator,name,song:$('#sg').value.trim(),link,len,dancers,ts:(d&&d.ts)||Date.now(),rm:!!(adm&&!fid&&$('#rmf')&&$('#rmf').checked),fid},did=id||uid(),btn=$('#sv');
     if(f){                                        // עם שיר: הטופס נסגר מיד וההעלאה ממשיכה ברקע
