@@ -19,6 +19,11 @@ A small, single-page website for booking rehearsal time in two dance studios ahe
 The faint lock icon in the top corner opens a password prompt. Admin gets a strip of tabs (schedule, fixed timetable, show order, dances, history) and a **⚙️ הגדרות** menu for the show date, Saturday and reset. An admin can:
 
 - Maintain the **fixed weekly timetable** (מערכת שעות קבועה) of regular classes, which block those slots every week.
+- **Change or delete a fixed class on one date only** (admin) — click the class in the regular schedule (לוז חזרות). Its usual edit window opens, marked for that date only:
+  - **change** the name, studio, time, length or color and press save: on that date the class is replaced by a locked booking with your changes; every other week is unchanged. To change it again, click that booking.
+  - **מחיקה רק מ-…** removes it from that date only, and the slot can be booked.
+  - Changing or deleting from the fixed timetable (מערכת שעות קבועה) still applies to every week.
+  - Dates changed or deleted this way are listed in the class's window in the fixed timetable, with **החזרה** to bring the normal class back (it removes the one-date version too; it is refused if someone has meanwhile booked that slot).
 - Create bookings with any start and end time, in black or gray as well as the colour ring, and bypass the one-per-week limit.
 - **Lock** a booking (🔒) so others cannot change it.
 - **Highlight** a booking (⭐) — it glows on the schedule, useful for run-throughs and other key rehearsals.
@@ -30,7 +35,8 @@ The faint lock icon in the top corner opens a password prompt. Admin gets a stri
 ## Show order
 
 **For everyone**
-- **🎭 הוספת ריקוד** — anyone can propose a dance: creator's full name, dance name, song name, an optional YouTube/Spotify **link**, the **song file** (MP3 or similar, up to 15 MB — uploaded to Google Drive), piece length (like `3:30`, filled in automatically from the song) and dancers' full names. The form closes as soon as it is sent and the song uploads in the background, with a progress card in the corner, so the site stays usable (closing the page mid-upload asks first; a failed upload offers **נסו שוב**). A proposed dance waits for admin approval and is not visible to anyone else. Sending a dance again under the same name lets admin replace the earlier one.
+- **📊 כמה חזרות היו לי?** — type a name (suggestions come from the bookings) to see how many rehearsals that person had so far and the total hours, plus upcoming ones separately; **הצגת הרשימה** opens the dates, times and studios. A search for part of a name also finds shared bookings ("רוני" finds "רוני ודנה"). One-date class changes are not counted. Only bookings still saved are counted, so **איפוס הכול** starts the count again. Admin finds it in the ⚙️ menu.
+- **🎭 הוספת ריקוד** — anyone can propose a dance: creator's full name, dance name, song name, a YouTube/Spotify **link**, the **song file** (MP3 or similar, up to 15 MB — uploaded to Google Drive), piece length (like `3:30`, filled in automatically from the song) and dancers' full names. Required: the creator, at least one dancer, and a song file *or* a link (one is enough). Without a dance name the dance is named after the song, or, if there is no song name either, after the creator. The admin form applies the same naming but requires only the creator. The form closes as soon as it is sent and the song uploads in the background, with a progress card in the corner, so the site stays usable (closing the page mid-upload asks first; a failed upload offers **נסו שוב**). A proposed dance waits for admin approval and is not visible to anyone else. Sending a dance again under the same name lets admin replace the earlier one.
 - **סדר המופע** — once admin releases an order, a tab appears showing only the numbered dance names, breaks (☕) and texts (📝, read before the dance). Dancers, creators, songs and links are never shown.
 
 **For admin** (two extra tabs)

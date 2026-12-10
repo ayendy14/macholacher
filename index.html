@@ -46,6 +46,7 @@ button,select,input{font:inherit;color:inherit}
 .ev small{display:block;opacity:.9;direction:ltr;text-align:right}
 .ev.cls{background-image:repeating-linear-gradient(135deg,#0000 0 6px,#ffffff30 6px 12px);cursor:default}
 .perm .ev.cls{cursor:pointer}
+.adm .ev.cls[data-t="c"]{cursor:pointer}
 .ev.hl{z-index:2;outline:2px solid #fff;animation:glow 1.6s ease-in-out infinite}
 @keyframes glow{0%,100%{box-shadow:0 0 4px 1px var(--g)}50%{box-shadow:0 0 14px 5px var(--g)}}
 @media (prefers-reduced-motion:reduce){.ev.hl{animation:none;box-shadow:0 0 10px 4px var(--g)}}
@@ -103,6 +104,9 @@ h3{margin:18px 0 8px;font-size:15px;display:flex;align-items:center;gap:10px}
 .tg.on,.tg:hover{opacity:1}
 .tag{font-size:12px;background:var(--dk);color:#fff;border-radius:99px;padding:2px 10px;white-space:nowrap}
 .dg{opacity:.35}
+.cres{margin-top:12px}.cbig{font-size:18px}.cbig b{color:var(--acc)}.cnx{color:var(--mut);font-size:13px;margin-top:2px}
+.clist{margin-top:10px}.clist summary{cursor:pointer;color:#555;font-size:13px}.clist ul{margin:6px 0;padding-inline-start:18px;font-size:13px;max-height:40vh;overflow:auto}.clist li{margin:3px 0}.csub{font-size:12px;color:#888;margin-top:6px}
+.nar{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:2px 10px;font-size:12px;cursor:pointer}
 .hint{font-size:12px;color:var(--mut);margin:10px 0 0}
@@ -165,7 +169,7 @@ body.plon .upl{bottom:210px}
 body.upon .toast{bottom:calc(var(--uh,90px) + 28px)}
 .crow select{flex-basis:120px}
 @media (max-width:600px){
-  .wide{display:none}
+  .wide{display:none}.nar{display:inline}
   .tools .btn{padding:7px 10px}
   .mpanel,.menu.end .mpanel{position:fixed;inset:auto 12px 12px 12px;min-width:0;padding:10px;box-shadow:0 -6px 30px #0004;z-index:40}   /* בטלפון: התפריט נפתח מלמטה */
   .mpanel button,.mpanel a{padding:12px 10px;font-size:15px}
@@ -224,6 +228,9 @@ const st={set:{},week:null,day:null,pw:0,view:'s',bk:{},cl:{},lg:{},dn:{},ln:{},
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const tm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const isOff=(c,k)=>!!(c&&Array.isArray(c.off)&&c.off.includes(k));                 // שיעור קבוע שנמחק רק בתאריך k
+const offSoon=c=>(Array.isArray(c.off)?c.off:[]).filter(k=>k>=key(new Date()));      // תאריכים כאלה מהיום והלאה
+const dm=k=>{const q=String(k).split('-');return +q[2]+'.'+ +q[1]};                 // 2027-01-04 -> 4.1
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const wd=k=>new Date(k+'T00:00').getDay();
 st.week=start();st.day=todayNS();
@@ -262,8 +269,8 @@ function render(){
   else if(m)$('#wk').textContent=f(st.day)+' – '+f(step(st.day,1));
   else{const e=new Date(st.week);e.setDate(e.getDate()+ND()-1);$('#wk').textContent=f(st.week)+' – '+f(e)}
   const b=(v,t)=>`<button class="tab ${st.view===v?'on':''}" data-v="${v}">${t}</button>`;
-  if(!$('#adm details[open]'))$('#adm').innerHTML=st.admin?`<div class="tabs">${b('s','לוז חזרות')}${b('p','מערכת שעות קבועה')}${b('o','סדר המופע')}${b('d','ריקודים'+(pn?' ('+pn+')':''))}${b('h','היסטוריה')}<details class="menu"><summary class="tab">⚙️ הגדרות</summary><div class="mpanel"><button id="cdb">📅 מועד המופע</button><button id="sat">${satOn()?'הסרת שבת מהלוז':'הוספת שבת ללוז'}</button><hr><button class="red" id="rs">🗑 איפוס הכול</button></div></details><span class="badge">מצב מנהל</span></div>`:'';
-  $('#pub').innerHTML=st.admin?'':`${pubOn?`<div class="tabs" style="flex:0 1 auto">${b('s','לוז חזרות')+b('o','סדר המופע')}</div>`:''}<span class="sp"></span><button class="btn pri" id="addd">🎭 הוספת ריקוד</button>`;
+  if(!$('#adm details[open]'))$('#adm').innerHTML=st.admin?`<div class="tabs">${b('s','לוז חזרות')}${b('p','מערכת שעות קבועה')}${b('o','סדר המופע')}${b('d','ריקודים'+(pn?' ('+pn+')':''))}${b('h','היסטוריה')}<details class="menu"><summary class="tab">⚙️ הגדרות</summary><div class="mpanel"><button id="cnt">📊 ספירת חזרות</button><button id="cdb">📅 מועד המופע</button><button id="sat">${satOn()?'הסרת שבת מהלוז':'הוספת שבת ללוז'}</button><hr><button class="red" id="rs">🗑 איפוס הכול</button></div></details><span class="badge">מצב מנהל</span></div>`:'';
+  $('#pub').innerHTML=st.admin?'':`${pubOn?`<div class="tabs" style="flex:0 1 auto">${b('s','לוז חזרות')+b('o','סדר המופע')}</div>`:''}<span class="sp"></span><button class="btn" id="cnt">📊 <span class="wide">כמה חזרות היו לי?</span><span class="nar">החזרות שלי</span></button><button class="btn pri" id="addd">🎭 הוספת ריקוד</button>`;
   $('#nav').style.display=st.view==='s'||(m&&st.view==='p')?'flex':'none';
   $('#today').style.display=st.view==='s'?'':'none';
   countdown();
@@ -273,8 +280,8 @@ function render(){
   st.lastV=st.view;
 }
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,150)});
-$('#adm').onclick=e=>{const b=e.target.closest('button');if(!b)return;const dm=b.closest('details');if(dm)dm.open=false;if(b.dataset.v){st.view=b.dataset.v;render()}else if(b.id==='rs')resetAll();else if(b.id==='cdb')editShow();else if(b.id==='sat')toggleSat()};
-$('#pub').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){st.view=b.dataset.v;render()}else if(b.id==='addd')danceForm()};
+$('#adm').onclick=e=>{const b=e.target.closest('button');if(!b)return;const dm=b.closest('details');if(dm)dm.open=false;if(b.dataset.v){st.view=b.dataset.v;render()}else if(b.id==='rs')resetAll();else if(b.id==='cdb')editShow();else if(b.id==='cnt')countForm();else if(b.id==='sat')toggleSat()};
+$('#pub').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){st.view=b.dataset.v;render()}else if(b.id==='addd')danceForm();else if(b.id==='cnt')countForm()};
 
 document.addEventListener('click',e=>{let n=0;document.querySelectorAll('details.menu[open]').forEach(d=>{if(!d.contains(e.target)){d.open=false;n++}});if(n)render()});
 // ===== ספירה לאחור למופע =====
@@ -329,11 +336,11 @@ function grid(perm){
   days.forEach((d,j)=>['A','B'].forEach(s=>{
     const i=wds[j],k=key(d),t=!perm&&k===tk;
     h+=`<div class="col ${s==='A'?'df':''} ${t?'t '+(s==='A'?'ts':'te'):''}" data-d="${k}" data-w="${i}" data-s="${s}">${slots}`;
-    Object.entries(st.cl).filter(([,c])=>c.studio===s&&c.wd===i).forEach(([id,c])=>h+=evt(id,c,'cls','c'));
+    Object.entries(st.cl).filter(([,c])=>c.studio===s&&c.wd===i).forEach(([id,c])=>{if(perm||!isOff(c,k))h+=evt(id,c,'cls','c')});
     if(!perm)Object.entries(st.bk).filter(([,b])=>b.studio===s&&b.date===k).forEach(([id,b])=>h+=evt(id,b,(b.locked?'cls ':'')+(b.hl?'hl':''),'b'));
     h+='</div>';
   }));
-  $('#view').innerHTML=`<div class="scroll ${perm?'perm':''} ${st.anim}">${h}</div></div>`;st.anim='';
+  $('#view').innerHTML=`<div class="scroll ${perm?'perm':''} ${st.admin?'adm':''} ${st.anim}">${h}</div></div>`;st.anim='';
 }
 function evt(id,e,cls,t){
   const ht=e.dur/30*H-2;
@@ -355,7 +362,7 @@ $('#view').onclick=e=>{
   if(!st.db||st.view==='h'||st.view==='o'||st.view==='d')return;
   const ev=e.target.closest('.ev'),col=e.target.closest('.col'),perm=st.view==='p';if(!col)return;
   if(ev){const id=ev.dataset.id;
-    if(ev.dataset.t==='c'){if(perm)open({mode:'c',id,...st.cl[id]});return}
+    if(ev.dataset.t==='c'){if(perm)open({mode:'c',id,...st.cl[id]});else if(st.admin)open({mode:'c',id,...st.cl[id],on:col.dataset.d});return}   // מהלוז הרגיל: מחיקה רק מהתאריך הזה
     if(st.bk[id]&&st.bk[id].locked&&!st.admin)return;open({mode:'b',id,...st.bk[id]});return}
   const sl=e.target.closest('.sl');if(!sl)return;
   // לחיצה בחצי העליון של המשבצת = xx:00 / xx:30, בחצי התחתון = xx:15 / xx:45
@@ -408,10 +415,10 @@ function open(o){
   const hrs=(a,b)=>{const r=[];for(let h=a;h<=b;h++)r.push([h,String(h).padStart(2,'0')]);return r};
   const end=o.start+(o.dur||60);
   const mins=v=>{const a=MINS.slice();if(!a.includes(v))a.push(v),a.sort((x,y)=>x-y);return a.map(m=>[m,String(m).padStart(2,'0')])};  // שומרים דקות ישנות (למשל 11:05) כדי שלא ישתנו בשמירה
-  const when=cls?`<div><label>יום</label><select id="dy">${opts(DAYS.slice(0,Math.max(ND(),(o.wd||0)+1)).map((d,i)=>[i,d]),o.wd)}</select></div>`:`<div><label>תאריך</label><input type="date" id="dt" value="${o.date||''}"></div>`;
+  const when=cls&&o.on?`<div><label>תאריך</label><input value="${dm(o.on)}" disabled></div>`:cls?`<div><label>יום</label><select id="dy">${opts(DAYS.slice(0,Math.max(ND(),(o.wd||0)+1)).map((d,i)=>[i,d]),o.wd)}</select></div>`:`<div><label>תאריך</label><input type="date" id="dt" value="${o.date||''}"></div>`;
   const len=adm?`<label>שעת סיום</label><div class="tp"><select id="eh">${opts(hrs(S0/60,S1/60),Math.floor(end/60))}</select><b>:</b><select id="em">${opts(mins(end%60),end%60)}</select></div>`
                :`<label>משך</label><div class="seg" id="du"></div>`;
-  $('#box').innerHTML=`<h2>${cls?(isNew?'שיעור קבוע חדש':'שיעור קבוע'):isNew?'הזמנת חזרה':'עריכת חזרה'}</h2>
+  $('#box').innerHTML=`<h2>${cls?(isNew?'שיעור קבוע חדש':o.on?'שיעור קבוע · רק ב-'+dm(o.on):'שיעור קבוע'):isNew?'הזמנת חזרה':'עריכת חזרה'}</h2>
   <label>${cls?'שם השיעור':'שם היוצרת'}</label><input id="nm" value="${esc(cls?o.title:o.name)}" maxlength="40">
   <div class="row"><div><label>סטודיו</label><select id="st">${opts([['A',SN.A],['B',SN.B]],o.studio)}</select></div>${when}</div>
   <label>שעת התחלה</label>
@@ -420,7 +427,9 @@ function open(o){
   <div class="sum" id="sm"></div>
   ${adm&&!cls?`<div class="cks"><label class="ck" style="flex:none;font-size:18px" title="נעול" aria-label="נעול"><input type="checkbox" id="lk" ${o.locked?'checked':''}> 🔒</label><label class="ck" style="flex:none" title="הדגשה (למשל ריצה כללית)"><input type="checkbox" id="hlc" ${o.hl?'checked':''}> ⭐ הדגשה</label></div>`:''}<label>צבע</label><div class="cp"><div class="wh"><div class="ring" id="ring"></div><div class="mk" id="mk"></div><div class="pv" id="pv"></div></div>${adm?`<div class="sw" id="sw"><i data-c="${BLK}" style="background:${BLK}" title="שחור"></i><i data-c="${GRAY}" style="background:${GRAY}" title="אפור"></i></div>`:''}</div>
   <div class="err" id="er"></div>
-  <div class="acts"><button class="btn pri" id="sv">שמירה</button><button class="btn" id="cn">ביטול</button><span class="sp"></span>${isNew?'':'<button class="btn del" id="rm">מחיקה</button>'}</div>`;
+  <div class="acts"><button class="btn pri" id="sv">שמירה</button><button class="btn" id="cn">ביטול</button><span class="sp"></span>${isNew?'':`<button class="btn del" id="rm">${cls&&o.on?'מחיקה רק מ-'+dm(o.on):'מחיקה'}</button>`}</div>
+  ${cls&&o.on?`<p class="hint">שינוי או מחיקה מכאן חלים רק על ${dm(o.on)}. לשינוי בכל השבועות – בלשונית "מערכת שעות קבועה".</p>`:''}
+  ${cls&&!o.on&&offSoon(o).length?`<p class="hint" id="offs">שונה או נמחק רק בתאריכים: ${offSoon(o).map(k=>`${dm(k)} <button type="button" class="lnk" data-k="${k}">החזרה</button>`).join(' · ')}</p>`:''}`;
   paint();paintTime();$('#m').classList.add('on');
   dirty=false;$('#box').oninput=$('#box').onchange=()=>{dirty=true};
   // שינוי שעת ההתחלה (במצב מנהל) מזיז את שעת הסיום כך שהמשך נשמר
@@ -430,6 +439,10 @@ function open(o){
   if(adm){$('#eh').onchange=paintTime;$('#em').onchange=paintTime}
   else $('#du').onclick=e=>{const b=e.target.closest('button');if(b){pDur=+b.dataset.d;dirty=true;paintTime()}};
   $('#cn').onclick=close;$('#sv').onclick=save;if(!isNew)$('#rm').onclick=remove;
+  if($('#offs'))$('#offs').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;
+    const t=Object.values(st.bk).find(x=>x.of!==o.id&&x.studio===o.studio&&x.date===b.dataset.k&&clash(o,x));
+    if(t)return $('#er').textContent=('אי אפשר להחזיר – בתאריך הזה כבר יש חזרה של '+t.name+' ('+tm(t.start)+'–'+tm(t.start+t.dur)+')');
+    close();setOff(o.id,b.dataset.k,false);toast('השיעור הוחזר ל-'+dm(b.dataset.k))};
 }
 function paintTime(){
   const L={30:'30 דק׳',45:'45 דק׳',60:'שעה'};
@@ -487,10 +500,18 @@ function save(){
   if(!name)return er('נא להזין שם.');
   if(dur<=0)return er('שעת הסיום חייבת להיות אחרי ההתחלה.');
   if(start+dur>S1)return er('החזרה חורגת משעת הסגירה ('+tm(S1)+').');
+  if(cls&&cur.on){                                  // מהלוז הרגיל: השינוי רק לתאריך הזה – השיעור יורד מהתאריך, ובמקומו חזרה נעולה עם השינויים
+    const k=cur.on,c=st.cl[cur.id],w=new Date(k+'T00:00').getDay();if(!c)return close();
+    if(studio===c.studio&&start===c.start&&dur===c.dur&&name===c.title&&color===c.color)return close();   // לא שונה כלום
+    for(const [cid,o] of Object.entries(st.cl))if(cid!==cur.id&&o.studio===studio&&o.wd===w&&!isOff(o,k)&&clash(me,o))return er('מתנגש עם השיעור: '+o.title);
+    for(const b of Object.values(st.bk))if(b.studio===studio&&b.date===k&&clash(me,b))return er('מתנגש עם '+b.name+' ('+tm(b.start)+'–'+tm(b.start+b.dur)+')');
+    close();oneDay(cur.id,k,{studio,date:k,start,dur,name,color,locked:true,hl:false,of:cur.id});return;
+  }
   if(cls){
     const w=+$('#dy').value;
     for(const [id,c] of Object.entries(st.cl))if(c.studio===studio&&c.wd===w&&id!==cur.id&&clash(me,c))return er('מתנגש עם השיעור: '+c.title);
-    const id=cur.id||uid(),x={studio,wd:w,start,dur,title:name,color};
+    const id=cur.id||uid(),x={studio,wd:w,start,dur,title:name,color},old=cur.id&&st.cl[cur.id];
+    if(old&&old.wd===w&&Array.isArray(old.off)&&old.off.length)x.off=old.off.slice();   // ביטולים של שבוע אחד נשמרים
     st.cl[id]=x;close();render();
     st.db.collection('classes').doc(id).set(x).catch(fail);log(cur.id?'שיעור נערך':'שיעור נוסף',x);return;
   }
@@ -500,7 +521,7 @@ function save(){
   for(let k=0;k<rep;k++){
     const d=new Date(date+'T00:00');d.setDate(d.getDate()+7*k);const dk=key(d),w=d.getDay(),at=rep>1?' בתאריך '+dk:'';
     if(w===6&&!satOn())return er('אין חזרות בשבת.');
-    for(const c of Object.values(st.cl))if(c.studio===studio&&c.wd===w&&clash(me,c))return er('מתנגש עם השיעור: '+c.title+at);
+    for(const c of Object.values(st.cl))if(c.studio===studio&&c.wd===w&&!isOff(c,dk)&&clash(me,c))return er('מתנגש עם השיעור: '+c.title+at);
     for(const [id,b] of Object.entries(st.bk))if(b.studio===studio&&b.date===dk&&id!==cur.id&&clash(me,b))return er('מתנגש עם '+b.name+' ('+tm(b.start)+'–'+tm(b.start+b.dur)+')'+at);
     items.push({id:k?uid():(cur.id||uid()),x:{studio,date:dk,start,dur,name,color,locked:!!($('#lk')&&$('#lk').checked),hl:adm?!!$('#hlc').checked:!!(cur.id&&st.bk[cur.id]&&st.bk[cur.id].hl)}});
   }
@@ -512,9 +533,33 @@ function save(){
   log(old?'נערך':rep>1?'הוזמן ('+rep+' שבועות)':'הוזמן',items[0].x);
   if(old)st.db.collection('history').doc(uid()).set({ts:Date.now()-1,action:'↳ היה',by:name,text:sum(old)}).catch(()=>{});
 }
+// ----- מחיקת שיעור קבוע מתאריך אחד בלבד (מנהל, מתוך הלוז הרגיל) -----
+function withOff(c,k,on){
+  const old=key(new Date(Date.now()-60*864e5));                                       // תאריכים שעברו לפני חודשיים נמחקים מהרשימה
+  const off=(Array.isArray(c.off)?c.off:[]).filter(x=>x!==k&&x>=old);if(on)off.push(k);off.sort();
+  const x={...c};if(off.length)x.off=off;else delete x.off;return x;
+}
+// שינוי שיעור קבוע לתאריך אחד: קודם השיעור יורד מהתאריך (כדי שהשרת לא יראה התנגשות), ואז נשמרת חזרה נעולה במקומו
+async function oneDay(id,k,b){
+  const c=st.cl[id];if(!c)return;
+  const x=withOff(c,k,true),bid=uid();st.cl[id]=x;st.bk[bid]=b;render();
+  try{await st.db.collection('classes').doc(id).set(x);await st.db.collection('bookings').doc(bid).set(b);toast('השינוי נשמר רק ל-'+dm(k))}catch(e){fail()}
+  st.db.collection('history').doc(uid()).set({ts:Date.now(),action:'שיעור שונה לתאריך אחד',by:'מנהל',text:c.title+' → '+b.name+' · '+SN[b.studio]+' · '+DAYS[c.wd]+' '+dm(k)+' '+tm(b.start)+'–'+tm(b.start+b.dur)}).catch(()=>{});
+}
+function setOff(id,k,on){
+  const c=st.cl[id];if(!c)return;
+  const x=withOff(c,k,on);
+  if(!on)Object.entries(st.bk).forEach(([bid,b])=>{if(b.of===id&&b.date===k){delete st.bk[bid];st.db.collection('bookings').doc(bid).delete().catch(fail)}});   // החזרה מבטלת גם שינוי חד-פעמי
+  st.cl[id]=x;render();st.db.collection('classes').doc(id).set(x).catch(fail);
+  st.db.collection('history').doc(uid()).set({ts:Date.now(),action:on?'שיעור נמחק מתאריך אחד':'שיעור הוחזר לתאריך',by:'מנהל',text:c.title+' · '+SN[c.studio]+' · '+DAYS[c.wd]+' '+dm(k)+' '+tm(c.start)+'–'+tm(c.start+c.dur)}).catch(()=>{});
+}
 async function remove(){
-  if(!await ask('מחיקה','למחוק?','מחיקה'))return;
   const id=cur.id;
+  if(cur.mode==='c'&&cur.on){
+    const k=cur.on;if(!await ask('מחיקה','למחוק את "'+esc(cur.title)+'" רק בתאריך '+dm(k)+'? בשאר השבועות השיעור נשאר.','מחיקה'))return;
+    close();setOff(id,k,true);return;
+  }
+  if(!await ask('מחיקה','למחוק?','מחיקה'))return;
   if(cur.mode==='c'){const c=st.cl[id];delete st.cl[id];close();render();st.db.collection('classes').doc(id).delete().catch(fail);log('שיעור נמחק',c)}
   else{const b=st.bk[id];delete st.bk[id];close();render();st.db.collection('bookings').doc(id).delete().catch(fail);log('נמחק',b)}
 }
@@ -781,11 +826,11 @@ function jobUI(){
   box.querySelectorAll('[data-j]').forEach(el=>{if(!JOBS.some(j=>j.k===el.dataset.j))el.remove()});
   JOBS.forEach(j=>{
     let el=box.querySelector(`[data-j="${j.k}"]`);
-    const key=j.st+'|'+(j.msg||'');
-    if(!el||el.dataset.s!==key){
+    const sk=j.st+'|'+(j.msg||'');
+    if(!el||el.dataset.s!==sk){
       const html=`<b>🎵 ${esc(j.title)}</b><span></span>${j.st==='run'?'<div class="ubar"><i></i></div>':''}${j.st==='err'?'<div class="acts"><button class="btn pri" data-u="retry">נסו שוב</button><button class="btn" data-u="x">סגירה</button></div>':''}`;
       if(!el){el=document.createElement('div');el.dataset.j=j.k;box.appendChild(el)}
-      el.className='uj '+j.st;el.dataset.s=key;el.innerHTML=html;
+      el.className='uj '+j.st;el.dataset.s=sk;el.innerHTML=html;
     }
     if(j.st==='run'){
       const P=j.P||{},pc=jobPct(j),sent=Math.min(P.size||0,pc/.9*(P.size||0));
@@ -836,13 +881,13 @@ function danceForm(id){
   const o=d||{creator:adm?'':((mine[0]||{}).creator||''),name:'',song:'',link:'',len:0,dancers:[]};
   const kn=new Map();if(adm)dances().forEach(x=>dl(x).forEach((nm,k)=>{if(!kn.has(k))kn.set(k,nm)}));
   $('#box').innerHTML=`<h2>${id?'עריכת ריקוד':adm?'ריקוד חדש':'הוספת ריקוד'}</h2>
-  <label>שם היוצרת</label><input id="dc" maxlength="40" placeholder="שם מלא" value="${esc(o.creator)}">
-  <label>שם הריקוד</label><input id="nm" maxlength="60" value="${esc(o.name)}">
+  <label>שם היוצרת${adm?'':' *'}</label><input id="dc" maxlength="40" placeholder="שם מלא" value="${esc(o.creator)}">
+  <label>שם הריקוד <small style="font-weight:400">(אם ריק: שם השיר, ואם גם הוא ריק: שם היוצרת)</small></label><input id="nm" maxlength="60" value="${esc(o.name)}">
   <div class="row"><div><label>שם השיר</label><input id="sg" maxlength="80" value="${esc(o.song)}"></div><div><label>אורך הקטע (דק׳:שנ׳)</label><input id="ln" dir="ltr" maxlength="5" placeholder="3:30" value="${lenTxt(o.len)}"></div></div>
-  <label>קישור לשיר (יוטיוב / ספוטיפיי, לא חובה)</label><input id="slk" dir="ltr" maxlength="300" placeholder="https://" value="${esc(o.link||'')}">
+  ${adm?'':'<p class="hint" style="margin:10px 0 0">* צריך קובץ שיר <b>או</b> קישור – אחד מהם מספיק.</p>'}<label>קישור לשיר (יוטיוב / ספוטיפיי${adm?', לא חובה':''})</label><input id="slk" dir="ltr" maxlength="300" placeholder="https://" value="${esc(o.link||'')}">
   <label>קובץ השיר (MP3 או דומה, עד 15MB)</label>${d&&d.file?`<div class="hint" style="margin:0 0 4px">🎵 קובץ נוכחי: <bdi>${esc(d.file.name)}</bdi>. בחירת קובץ חדש תחליף אותו.${adm?' <label class="ck" style="display:inline-flex;margin-inline-start:8px"><input type="checkbox" id="rmf"> הסרת השיר</label>':''}</div>`:''}<input type="file" id="fl" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac">
   ${adm?`<label>או: בחירה מהתיקייה בדרייב</label><select id="pf"><option value="">${d&&d.file?'— בלי שינוי —':'— בלי —'}</option></select><p class="hint" id="pfh">טוען את רשימת הקבצים…</p>`:''}
-  <label>רקדניות</label><textarea id="dn" rows="3" maxlength="800" placeholder="שמות מלאים, מופרדים בפסיק">${esc((o.dancers||[]).join(', '))}</textarea>
+  <label>רקדניות${adm?'':' *'}</label><textarea id="dn" rows="3" maxlength="800" placeholder="שמות מלאים, מופרדים בפסיק">${esc((o.dancers||[]).join(', '))}</textarea>
   ${kn.size?`<div class="chips" id="chips">${[...kn.values()].sort((a,b)=>a.localeCompare(b,'he')).map(n=>`<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
   ${adm?'':'<p class="hint">הריקוד יישלח למנהל לאישור, ורק אחרי האישור ייכנס לסדר המופע.</p>'}
   <div class="err" id="er"></div>
@@ -873,16 +918,17 @@ function danceForm(id){
     ta.value=(ta.value.trim()?ta.value.trim().replace(/[,،;]\s*$/,'')+', ':'')+b.dataset.n;dirty=true;
   };
   $('#sv').onclick=async()=>{
-    const name=$('#nm').value.trim(),creator=$('#dc').value.trim();
+    const creator=$('#dc').value.trim(),name=($('#nm').value.trim()||$('#sg').value.trim()||creator).slice(0,60);   // בלי שם: שם השיר, ואם אין – שם היוצרת
     if(!creator)return er('נא להזין את השם המלא של היוצרת.');
-    if(!name)return er('נא להזין שם לריקוד.');
     const len=parseLen($('#ln').value);if(len===null)return er('אורך הקטע: נא להזין בפורמט 3:30 (או מספר דקות).');
     const seen=new Set(),dancers=[];
     $('#dn').value.split(/[,،;\n]+/).forEach(x=>{x=x.trim().replace(/\s+/g,' ');const k=norm(x);if(x&&!seen.has(k)){seen.add(k);dancers.push(x.slice(0,40))}});
     if(dancers.length>30)return er('יותר מדי רקדניות (עד 30).');
+    if(!adm&&!dancers.length)return er('נא להזין לפחות רקדנית אחת.');
     const f=$('#fl').files[0],fid=$('#pf')?$('#pf').value:'',link=$('#slk').value.trim();
     if(link&&!/^https?:\/\/\S+$/i.test(link))return er('הקישור צריך להתחיל ב-https://');
     if(f&&fid)return er('בחרו קובץ חדש או קובץ מהתיקייה – לא את שניהם.');
+    if(!adm&&!f&&!link&&!(d&&d.file))return er('נא לצרף קובץ שיר או קישור לשיר – אחד מהם מספיק.');
     if(f){if(!f.size)return er('הקובץ ריק.');if(f.size>MAXB)return er('הקובץ גדול מ-15MB. נסו לשמור אותו כ-MP3.');if(!/^audio\//.test(f.type)&&!AUD.test(f.name))return er('זה לא נראה כמו קובץ שמע.')}
     const x={creator,name,song:$('#sg').value.trim(),link,len,dancers,ts:(d&&d.ts)||Date.now(),rm:!!(adm&&!fid&&$('#rmf')&&$('#rmf').checked),fid},did=id||uid(),btn=$('#sv');
     if(f){                                        // עם שיר: הטופס נסגר מיד וההעלאה ממשיכה ברקע
@@ -895,6 +941,23 @@ function danceForm(id){
       if($('#sv')===btn){dirty=false;close()}
       saved({did,x,adm,edit:!!id,title:name,creator},rec);if(adm&&(fid||x.rm))loadMf();
     }catch(e){if($('#sv')===btn){btn.disabled=$('#cn').disabled=false;er(errMsg(e))}else toast(errMsg(e))}
+  };
+}
+function countForm(){   // כמה חזרות היו לי: חיפוש לפי שם בהזמנות
+  const all=Object.values(st.bk).filter(b=>!b.of&&b.name),nm=new Map();   // בלי שינויים חד-פעמיים של שיעורים קבועים
+  all.forEach(b=>{const k=norm(b.name);if(!nm.has(k))nm.set(k,b.name.trim())});
+  const hrs=m=>{const h=Math.floor(m/60),r=m%60;return h?(h===1?'שעה':h===2?'שעתיים':h+' שעות')+(r?' ו-'+r+' דק׳':''):r+' דק׳'},nch=n=>n===1?'חזרה אחת':n+' חזרות',end=b=>new Date(b.date+'T00:00').getTime()+(b.start+b.dur)*6e4;
+  $('#box').innerHTML=`<h2>📊 כמה חזרות היו לי?</h2><label>שם (כמו שנרשם בהזמנה)</label><input id="cq" maxlength="40" list="cql" autocomplete="off" placeholder="למשל: רוני"><datalist id="cql">${[...nm.values()].sort((a,b)=>a.localeCompare(b,'he')).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <div id="cres" class="cres"></div><div class="acts"><button class="btn" id="cn">סגירה</button></div>`;
+  $('#m').classList.add('on');dirty=false;$('#cn').onclick=close;$('#cq').focus();
+  const row=b=>{const w=new Date(b.date+'T00:00').getDay();return `<li><b>${DAYS[w]} ${dm(b.date)}</b> · <bdi>${tm(b.start)}–${tm(b.start+b.dur)}</bdi> · ${esc(SN[b.studio]||'')} · <bdi>${esc(b.name)}</bdi></li>`};
+  $('#cq').oninput=()=>{
+    const q=norm($('#cq').value),out=$('#cres');if(q.length<2){out.innerHTML='';return}
+    const l=all.filter(b=>norm(b.name).includes(q)).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start),now=Date.now();
+    const past=l.filter(b=>end(b)<=now),next=l.filter(b=>end(b)>now),sum=a=>a.reduce((t,b)=>t+b.dur,0);
+    if(!l.length){out.innerHTML='<p class="hint">לא נמצאו חזרות בשם הזה. נסו לכתוב חלק מהשם.</p>';return}
+    out.innerHTML=`<div class="cbig">עד היום: <b>${nch(past.length)}</b> · <b>${past.length?hrs(sum(past)):'0 שעות'}</b></div>${next.length?`<div class="cnx">ועוד ${nch(next.length)} בהמשך (${hrs(sum(next))})</div>`:''}
+    <details class="clist"><summary>הצגת הרשימה (${l.length})</summary>${past.length?`<ul>${past.map(row).join('')}</ul>`:''}${next.length?`<div class="csub">מתוכננות</div><ul>${next.map(row).join('')}</ul>`:''}</details>`;
   };
 }
 function breakForm(i){
