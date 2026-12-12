@@ -889,12 +889,12 @@ function danceForm(id){
   <label>קישור לשיר (יוטיוב / ספוטיפיי, לא חובה)</label><input id="slk" dir="ltr" maxlength="300" placeholder="https://" value="${esc(o.link||'')}">
   <label>קובץ השיר (MP3 או דומה, עד 15MB)</label>${d&&d.file?`<div class="hint" style="margin:0 0 4px">🎵 קובץ נוכחי: <bdi>${esc(d.file.name)}</bdi>. בחירת קובץ חדש תחליף אותו.${adm?' <label class="ck" style="display:inline-flex;margin-inline-start:8px"><input type="checkbox" id="rmf"> הסרת השיר</label>':''}</div>`:''}<input type="file" id="fl" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac">
   ${adm?`<label>או: בחירה מהתיקייה בדרייב</label><select id="pf"><option value="">${d&&d.file?'— בלי שינוי —':'— בלי —'}</option></select><p class="hint" id="pfh">טוען את רשימת הקבצים…</p>`:''}
-  <label>רקדניות</label><textarea id="dn" rows="3" maxlength="800" placeholder="שמות מלאים, מופרדים בפסיק">${esc((o.dancers||[]).join(', '))}</textarea>
+  <label>רקדניות</label><textarea id="dn" rows="3" maxlength="800" placeholder="שמות מלאים, מופרדים בפסיק, בלי נקודה בסוף!">${esc((o.dancers||[]).join(', '))}</textarea>
   ${kn.size?`<div class="chips" id="chips">${[...kn.values()].sort((a,b)=>a.localeCompare(b,'he')).map(n=>`<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
   <div class="err" id="er"></div>
   <div class="acts"><button class="btn pri" id="sv">שמירה</button><button class="btn" id="cn">ביטול</button></div>`:`<h2>הוספת ריקוד</h2>
   <label>שם היוצרת <span class="req">(חובה)</span></label><input id="dc" maxlength="40" placeholder="שם מלא" value="${esc(o.creator)}">
-  <label>רקדניות <span class="req">(חובה)</span></label><textarea id="dn" rows="3" maxlength="800" placeholder="שמות מלאים, מופרדים בפסיק"></textarea>
+  <label>רקדניות <span class="req">(חובה)</span></label><textarea id="dn" rows="3" maxlength="800" placeholder="שמות מלאים, מופרדים בפסיק, בלי נקודה בסוף!"></textarea>
   <div class="sbox" id="sbox"><div class="sbh">השיר <span class="req">(חובה – קובץ או קישור, אחד מספיק)</span></div>
   <label>קובץ השיר (MP3 או דומה, עד 15MB)</label><input type="file" id="fl" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac">
   <label>או קישור (יוטיוב / ספוטיפיי)</label><input id="slk" dir="ltr" maxlength="300" placeholder="https://"></div>
