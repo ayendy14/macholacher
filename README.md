@@ -23,7 +23,7 @@ The faint lock icon in the top corner opens a password prompt. Admin gets a stri
   - **change** the name, studio, time, length or color and press save: on that date the class is replaced by a locked booking with your changes; every other week is unchanged. To change it again, click that booking.
   - **מחיקה רק מ-…** removes it from that date only, and the slot can be booked.
   - Changing or deleting from the fixed timetable (מערכת שעות קבועה) still applies to every week.
-  - Dates changed or deleted this way are listed in the class's window in the fixed timetable, with **החזרה** to bring the normal class back (it removes the one-date version too; it is refused if someone has meanwhile booked that slot).
+  - Dates changed or deleted this way are listed in the class's window in the fixed timetable, with **החזרה** to bring the normal class back (it removes the one-date version too, even after you edited it on the same date; it is refused if someone has meanwhile booked that slot).
 - Create bookings with any start and end time, in black or gray as well as the colour ring, and bypass the one-per-week limit.
 - **Lock** a booking (🔒) so others cannot change it.
 - **Highlight** a booking (⭐) — it glows on the schedule, useful for run-throughs and other key rehearsals.
@@ -41,6 +41,7 @@ The faint lock icon in the top corner opens a password prompt. Admin gets a stri
 
 **For admin** (two extra tabs)
 - **ריקודים** — all dances, with ▶ to listen, 📁 to open the song in Google Drive and 🔗 for a dance that only has a link. Proposed dances wait here with ✔ approve, ✎ edit and ✕ reject.
+- **רקדניות** — every dancer, with how many approved dances she is in and which, each with its number in the current show order (e.g. **#5 ריקוד פתיחה**). Search by name; sort by number of dances or א-ב. Dances still waiting for approval are shown dashed with "(ממתין)" and not counted. Clicking a dance opens its edit window. Spaces, capital letters and a final period don't make a different person, and a final period is removed from dancer names when a dance is saved.
   - A proposal with the same name as an existing dance is offered as a replacement (or pick the match by hand under **מחליף את**), with a summary of what changed. **✔ אישור והחלפה** replaces the old dance, which keeps its place in every order; a new song replaces the old one, which goes to the Drive trash.
   - Admin can also add, edit and delete dances; deleting one removes it from every order. In the edit form a song can be uploaded, or **picked from the Drive folder** — for files dropped into the folder by hand (any size; files over 15 MB just load more slowly in the player). Files in the folder that no dance uses are listed at the bottom of the tab.
 - **סדר המופע** — pick the order to edit at the top; **⋯ ניהול סדרים** makes a new one, duplicates, renames or deletes it. Under it, the publish status with its buttons. Then one toolbar: **▶ ניגון לחזרה**, **🎲 ערבוב**, **☕ הפסקה**, and **⋯ עוד** (spacing setting, Drive folder sorting, folder link). Each row has ▶ (or 🔗), 📝, 🔒 and ✕:
