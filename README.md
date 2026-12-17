@@ -70,6 +70,7 @@ No data is stored in this repository. The page talks to a separate **Google Apps
 
 - `getAll` — return all bookings, classes and settings (plus history, dances, draft orders and the music folder link for an admin only).
 - `write` — save or delete a single record (in `bookings`, `classes`, `history`, `settings`, `dances` or `lineups`). Dances, orders, classes and settings are admin only.
+- `writeBatch` — several `write`s made at the same moment (for example a booking and its history line), sent in one trip. Each is checked as if sent alone, and each gets its own answer. If the script does not have `writeBatch` yet, the page sends them one by one.
 - `upChunk` and `putDance` — upload a song in 768 KB pieces (the page sends three at a time), then save a dance. Visitors may only add a *new* dance, and it is always pending.
 - `approve` — admin approves a proposal, as a new dance or replacing an existing one.
 - `getAudio` — admin only: a song, in pieces, for the run-through player.
@@ -78,9 +79,11 @@ No data is stored in this repository. The page talks to a separate **Google Apps
 
 Songs are stored in a Google Drive folder called **מוזיקה - סדר המופע**, in the Drive of the account that owns the script, named "dance – creator" (with a show-order number in front once sorted). The script only ever moves files in that folder to the Drive trash, never anywhere else. To create the folder and allow Drive access, run the `setup` function once from the Apps Script editor.
 
-In the Sheet, rows are kept grouped by kind — classes, bookings, dances, orders, settings, then history — each group in the order it was added. To group rows saved before this, run the `tidy` function once from the Apps Script editor; it only moves rows and is safe to run again.
+In the Sheet, rows are kept grouped by kind — classes, bookings, dances, orders, settings — each group in the order it was added. History lines are kept in a separate tab of the same spreadsheet, **history**, so that everyday saving doesn't have to read them. The first time the updated script runs, it moves the history rows from the main tab into that tab by itself (once; nothing is deleted). To group rows saved before this, run the `tidy` function once from the Apps Script editor; it only moves rows and is safe to run again.
 
-The admin password is checked by that script and is not stored in this repository. Keep your copy of the script, which contains the password, out of this repository. After changing the script, publish a new version (Deploy → Manage deployments → Edit → New version) — the address stays the same.
+The admin password is checked by that script and is not stored in this repository. Keep your copy of the script, which contains the password, out of this repository. After changing the script, publish a new version (Deploy → Manage deployments → Edit → New version) — the address stays the same. When a change to `index.html` needs a new script function, deploy the script first.
+
+**Speed.** Reading data (the automatic refresh) doesn't wait for saves in progress; only saves wait for one another. Saving a dance without a new song file closes the window at once and saves in the background — the list updates immediately, and if the save fails a small card in the corner says so, with **נסו שוב** (try again). The same applies to a proposal sent with a link only. A song file still shows the upload card with its progress.
 
 ## Running it
 

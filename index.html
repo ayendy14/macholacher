@@ -258,7 +258,23 @@ const RemoteDB=(()=>{
   const tick=()=>{poll();setTimeout(tick,Date.now()-last>120000?60000:20000)};
   setTimeout(tick,20000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=Date.now();poll()}});
-  const w=async(c,id,d)=>{busy++;try{await GAS.call('write',[c,id,d,ADMINPW])}finally{busy--;poll()}};
+  // שמירות שקורות באותו רגע נשלחות יחד בבקשה אחת (writeBatch). השרת בודק כל אחת בנפרד ומחזיר תשובה לכל אחת.
+  // אם השרת עדיין בגרסה הישנה (בלי writeBatch) – חוזרים לשליחה אחת-אחת
+  let Q=null,batchOK=true;
+  const one=x=>GAS.call('write',[x.c,x.id,x.d,ADMINPW]).then(x.res,x.rej);
+  const send=async q=>{
+    try{
+      for(let k=0;k<q.length;k+=50){
+        const part=q.slice(k,k+50);
+        if(part.length===1||!batchOK){await Promise.all(part.map(one));continue}
+        let res;
+        try{res=await GAS.call('writeBatch',[part.map(x=>[x.c,x.id,x.d]),ADMINPW])}
+        catch(e){if(String(e&&e.message)==='unknown function'){batchOK=false;await Promise.all(part.map(one));continue}part.forEach(x=>x.rej(e));continue}
+        part.forEach((x,i)=>{const r=(res||[])[i];if(r&&!r.error)x.res(r.r);else x.rej(new Error(r&&r.error||'bad data'))});
+      }
+    }finally{busy-=q.length;poll()}
+  };
+  const w=(c,id,d)=>new Promise((res,rej)=>{busy++;if(!Q){Q=[];setTimeout(()=>{const q=Q;Q=null;send(q)},0)}Q.push({c,id,d,res,rej})});
   const call=async(fn,a)=>{busy++;try{return await GAS.call(fn,a)}finally{busy--;poll()}};   // קריאה ישירה לשרת, ואז רענון
   const local=(c,id,d)=>{if(d===null)delete D[c][id];else D[c][id]=d;fire(c)};             // עדכון מקומי מיידי (אחרי שהשרת כבר אישר)
   return{call,local,collection:c=>({
@@ -916,8 +932,8 @@ function jobPct(j){
 }
 function jobUI(){
   const box=$('#upl');
-  box.querySelectorAll('[data-j]').forEach(el=>{if(!JOBS.some(j=>j.k===el.dataset.j))el.remove()});
-  JOBS.forEach(j=>{
+  box.querySelectorAll('[data-j]').forEach(el=>{if(!JOBS.some(j=>j.k===el.dataset.j&&(!j.quiet||j.st==='err')))el.remove()});   // שמירה שקטה: מופיעה רק אם נכשלה
+  JOBS.filter(j=>!j.quiet||j.st==='err').forEach(j=>{
     let el=box.querySelector(`[data-j="${j.k}"]`);
     const sk=j.st+'|'+(j.msg||'');
     if(!el||el.dataset.s!==sk){
@@ -927,17 +943,17 @@ function jobUI(){
     }
     if(j.st==='run'){
       const P=j.P||{},pc=jobPct(j),sent=Math.min(P.size||0,pc/.9*(P.size||0));
-      el.querySelector('span').textContent=P.phase==='save'?'שומר את השיר בגוגל דרייב… '+Math.round(pc*100)+'%':P.n?`מעלה… ${Math.round(pc*100)}% (${mb(sent)} מתוך ${mb(P.size)})`:'מתחיל…';
+      el.querySelector('span').textContent=P.phase==='save'?'שומר את השיר בגוגל דרייב… '+Math.round(pc*100)+'%':P.n?`מעלה… ${Math.round(pc*100)}% (${mb(sent)} מתוך ${mb(P.size)})`:j.f?'מתחיל…':'שומר…';
       el.querySelector('.ubar i').style.width=(pc*100).toFixed(1)+'%';
     }else el.querySelector('span').textContent=j.msg||'';
   });
-  document.body.classList.toggle('upon',JOBS.length>0);document.body.style.setProperty('--uh',box.offsetHeight+'px');   // ההודעות הקופצות מעל הכרטיס
+  document.body.classList.toggle('upon',JOBS.some(j=>!j.quiet||j.st==='err'));document.body.style.setProperty('--uh',box.offsetHeight+'px');   // ההודעות הקופצות מעל הכרטיס
   const run=JOBS.some(j=>j.st==='run');
   if(run&&!jobT)jobT=setInterval(jobUI,250);else if(!run&&jobT){clearInterval(jobT);jobT=null}
 }
 $('#upl').onclick=e=>{
   const b=e.target.closest('[data-u]');if(!b)return;const j=JOBS.find(x=>x.k===b.closest('[data-j]').dataset.j);if(!j)return;
-  if(b.dataset.u==='retry')runJob(j);else{JOBS.splice(JOBS.indexOf(j),1);jobUI()}
+  if(b.dataset.u==='retry'){j.quiet=false;runJob(j)}else{JOBS.splice(JOBS.indexOf(j),1);jobUI()}
 };
 addEventListener('beforeunload',e=>{if(JOBS.some(j=>j.st==='run')){e.preventDefault();e.returnValue=''}});   // אזהרה לפני סגירת הדף באמצע העלאה
 async function runJob(j){
@@ -945,7 +961,7 @@ async function runJob(j){
   j.tries=(j.tries||0)+1;j.st='run';j.msg='';j.pct=0;j.P={};jobUI();
   try{
     const rec=await sendDance(j.did,j.x,j.f,j.P,j.pw);
-    j.st='done';j.msg=j.adm?'✔ השיר נשמר בדרייב':'✔ נשלח לאישור – תודה! 🎉';saved(j,rec);
+    j.st='done';j.msg=!j.f?'✔ נשמר':j.adm?'✔ השיר נשמר בדרייב':'✔ נשלח לאישור – תודה! 🎉';saved(j,rec);
     setTimeout(()=>{const k=JOBS.indexOf(j);if(k>=0&&j.st==='done'){JOBS.splice(k,1);jobUI()}},5000);
   }catch(e){
     // ניסיון חוזר של משתמש רגיל אחרי שהשליחה הקודמת בעצם הצליחה (התשובה רק לא הגיעה): הריקוד כבר קיים
@@ -959,7 +975,7 @@ function saved(j,rec){
   const x=j.x;
   if(j.adm){
     if(st.admin&&rec)st.db.local('dances',j.did,rec);
-    hlog(j.edit?'ריקוד נערך':'ריקוד נוסף',j.title+' · '+j.creator);if(!j.f)toast('נשמר');if(j.f)st.mf=null;
+    hlog(j.edit?'ריקוד נערך':'ריקוד נוסף',j.title+' · '+j.creator);if(!j.f)toast('נשמר');if(j.f)st.mf=null;if(x.fid||x.rm)loadMf();
   }else{
     try{localStorage.setItem('myd',JSON.stringify([{creator:x.creator,name:x.name,song:x.song,len:x.len,dancers:x.dancers,ts:Date.now()},...myDances().filter(m=>norm(m.name)!==norm(x.name))].slice(0,20)))}catch(e){}
     if(!j.f)toast('הריקוד נשלח לאישור 🎉');hlog('ריקוד הוצע',j.title+' · '+j.creator,j.creator);
@@ -1037,11 +1053,18 @@ function danceForm(id){
       dirty=false;close();toast('השיר עולה ברקע – אפשר להמשיך להשתמש באתר');
       return runJob({k:uid(),did,x,f,adm,edit:!!id,pw:ADMINPW,title:name,creator});
     }
+    if(!fid){                                     // בלי שיר חדש: הטופס נסגר מיד והשמירה ממשיכה ברקע (כרטיס בפינה רק אם נכשל)
+      dirty=false;close();
+      JOBS.filter(j=>j.did===did&&!j.f&&j.st==='err').forEach(j=>JOBS.splice(JOBS.indexOf(j),1));   // ניסיון ישן שנכשל – כבר לא רלוונטי
+      runJob({k:uid(),did,x,f:null,adm,edit:!!id,pw:ADMINPW,title:name,creator,quiet:true});
+      if(adm){const loc=Object.assign({},d||{},{creator,name,song:x.song,link,len,dancers,ts:x.ts,status:d?d.status:'approved'});if(x.rm)delete loc.file;st.db.local('dances',did,loc)}
+      return;
+    }
     btn.disabled=$('#cn').disabled=true;dirty=true;
     try{
       const rec=await sendDance(did,x,null,null,ADMINPW);
       if($('#sv')===btn){dirty=false;close()}
-      saved({did,x,adm,edit:!!id,title:name,creator},rec);if(adm&&(fid||x.rm))loadMf();
+      saved({did,x,adm,edit:!!id,title:name,creator},rec);
     }catch(e){if($('#sv')===btn){btn.disabled=$('#cn').disabled=false;er(errMsg(e))}else toast(errMsg(e))}
   };
 }
@@ -1223,7 +1246,7 @@ $('#view').addEventListener('click',async e=>{
     if(!await ask('ביטול הפרסום','לבטל את הפרסום? סדר המופע ייעלם מכל המשתמשים, עד שתפרסמו שוב.','ביטול הפרסום'))return;
     delete st.set.published;render();st.db.collection('settings').doc('published').delete().catch(fail);hlog('פרסום סדר המופע בוטל','');toast('הפרסום בוטל');
   }else if(a==='dnew')danceForm();
-  else if(a==='dedit'){if(JOBS.some(j=>j.did===did&&j.st==='run'))return toast('השיר של הריקוד הזה עדיין עולה – אפשר לערוך כשיסתיים');danceForm(did)}
+  else if(a==='dedit'){const jr=JOBS.find(j=>j.did===did&&j.st==='run');if(jr)return toast(jr.f?'השיר של הריקוד הזה עדיין עולה – אפשר לערוך כשיסתיים':'השינוי הקודם עדיין נשמר – רגע אחד ונסו שוב');danceForm(did)}
   else if(a==='dapp'){
     const p=st.dn[did];if(!p)return;const t=tgtOf({...p,id:did}),T=t&&st.dn[t];
     if(T&&!await ask('אישור והחלפה','"'+esc(p.name)+'" יחליף את "'+esc(T.name)+'". הריקוד שומר על המקום שלו בכל הסדרים.','אישור והחלפה'))return;
