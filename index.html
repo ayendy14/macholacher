@@ -108,6 +108,9 @@ h3{margin:18px 0 8px;font-size:15px;display:flex;align-items:center;gap:10px}
 .clist{margin-top:10px}.clist summary{cursor:pointer;color:#555;font-size:13px}.clist ul{margin:6px 0;padding-inline-start:18px;font-size:13px;max-height:40vh;overflow:auto}.clist li{margin:3px 0}.csub{font-size:12px;color:#888;margin-top:6px}
 .nar{display:none}
 .dvw #dq{flex:1 1 180px;max-width:300px}#dsort{flex:none}#dsort button{flex:none;padding:6px 12px;white-space:nowrap;font-size:13px}.drs .nm2{flex:0 1 200px}.dds{flex:1 1 260px;display:flex;flex-wrap:wrap;gap:6px}
+.sim{border:1px solid #f0c36d;background:#fff8e6;border-radius:10px;padding:8px 12px;margin:6px 0 10px}.sim summary{cursor:pointer;font-weight:700}.sim ul{list-style:none;margin:6px 0 0;padding:0}
+.sim li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid #f3dca8}.sim li .btn{padding:4px 10px;font-size:13px}.sim .why{color:var(--mut);background:#fff;border-radius:99px;padding:1px 8px;border:1px solid var(--line)}
+#mk .ck{display:flex;margin:4px 0}
 .dch{border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 11px;font-size:13px;cursor:pointer}.dch:hover{border-color:var(--acc)}.dch.pnd{color:var(--mut);border-style:dashed}.dno{color:var(--acc);font-weight:700}
 .req{color:#c0392b;font-weight:600}.sbox{border:1px solid var(--line);border-radius:10px;padding:2px 12px 12px;margin-top:12px}.sbh{font-size:13px;font-weight:600;margin:10px 0 2px}
 .bad,input.bad,textarea.bad{border-color:#c0392b!important;box-shadow:0 0 0 2px #c0392b33}
@@ -775,6 +778,54 @@ function dancesView(){
     +freeFiles();
   if(!st.mf||Date.now()-st.mf.t>60000||st.lastV!=='d')loadMf();   // רשימה טרייה בכל כניסה ללשונית
 }
+// ----- שמות דומים של רקדניות: אולי אותה רקדנית -----
+const canon=k=>k.replace(/[׳״'"`\-.]/g,'').replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).replace(/(\S)[וי]+/g,'$1').replace(/\s+/g,' ').trim();   // בלי ו/י (חוץ מאות ראשונה), אותיות סופיות, גרשיים
+const lev=(a,b)=>{if(Math.abs(a.length-b.length)>1)return 2;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]};
+function simWhy(a,b){   // a,b: שמות מנורמלים (dkey). מחזיר את הסיבה, או '' אם לא דומים
+  const A=canon(a),B=canon(b);if(!A||!B)return '';
+  if(A===B)return 'כתיב שונה';
+  const ta=A.split(' '),tb=B.split(' ');
+  if(ta.length>1&&ta.length===tb.length&&ta.slice().sort().join(' ')===tb.slice().sort().join(' '))return 'סדר הפוך';
+  if(Math.min(A.length,B.length)>=4&&lev(A,B)<=1)return 'הבדל של אות';
+  if((ta.length===1&&tb.length>1&&tb[0]===A)||(tb.length===1&&ta.length>1&&ta[0]===B))return 'רק שם פרטי';
+  return '';
+}
+const hsh=t=>{let h=2166136261;for(const c of t){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};   // "לא אותה רקדנית" נשמר כקוד, בלי השמות עצמם
+const pairH=(a,b)=>hsh([a,b].sort().join('|'));
+const notSame=()=>new Set(((st.set.notsame||{}).h)||[]);
+function keepApart(a,b){const l=[...notSame(),pairH(a,b)];st.set.notsame={h:l};render();st.db.collection('settings').doc('notsame').set({h:l}).catch(fail)}
+// איחוד: בכל ריקוד שבו מופיעה drop – היא מוחלפת ב-keep (ופעם אחת בלבד)
+async function mergeDancers(keepK,keepNm,dropK,dropNm){
+  const ch=dances().filter(d=>(d.dancers||[]).some(n=>[keepK,dropK].includes(dkey(n))&&(dkey(n)===dropK||n!==keepNm)));
+  for(const d of ch){
+    const seen=new Set(),out=[];
+    d.dancers.forEach(n=>{const k=dkey(n),x=k===dropK||k===keepK?keepNm:n,kk=dkey(x);if(!seen.has(kk)){seen.add(kk);out.push(x)}});
+    if(st.dn[d.id])st.dn[d.id]={...st.dn[d.id],dancers:out};
+  }
+  render();
+  let bad=0;
+  for(const d of ch){const x=st.dn[d.id];if(!x)continue;
+    try{await st.db.call('putDance',[d.id,{creator:x.creator,name:x.name,song:x.song||'',link:x.link||'',len:x.len||0,dancers:x.dancers,ts:x.ts,rm:false,fid:''},null,ADMINPW])}catch(e){bad++}}
+  if(bad)toast('חלק מהריקודים לא עודכנו – נסו שוב');else toast('אוחד: "'+dropNm+'" ← "'+keepNm+'"');
+  hlog('רקדניות אוחדו','"'+dropNm+'" ← "'+keepNm+'" ('+ch.length+' ריקודים)');
+}
+function mergeForm(M,a,b){   // a: מפתח הרקדנית; b: המפתח השני (או ריק – בחירה מרשימה)
+  const name=k=>M.get(k).nm,cnt=k=>M.get(k).list.length,ap=k=>M.get(k).n,others=[...M.keys()].filter(k=>k!==a).sort((x,y)=>name(x).localeCompare(name(y),'he'));
+  const opt=k=>`<label class="ck"><input type="radio" name="keep" value="${esc(k)}"> <bdi>${esc(name(k))}</bdi> <small>(${ap(k)===1?'ריקוד אחד':ap(k)+' ריקודים'})</small></label>`;
+  $('#box').innerHTML=`<h2>איחוד רקדניות</h2>${b?'':`<label>לאחד את <b><bdi>${esc(name(a))}</bdi></b> עם:</label><select id="mo"><option value="">— בחירה —</option>${others.map(k=>`<option value="${esc(k)}">${esc(name(k))}</option>`).join('')}</select>`}
+    <div id="mk"></div><p class="hint" id="mh"></p><div class="err" id="er"></div>
+    <div class="acts"><button class="btn pri" id="sv">איחוד</button><button class="btn" id="cn">ביטול</button></div>`;
+  $('#m').classList.add('on');dirty=false;$('#cn').onclick=close;
+  const show=()=>{const o=b||($('#mo')&&$('#mo').value);$('#er').textContent='';
+    if(!o){$('#mk').innerHTML='';$('#mh').textContent='';return}
+    $('#mk').innerHTML='<label>איזה כתיב להשאיר?</label>'+opt(a)+opt(o);
+    const def=(ap(o)-ap(a)||cnt(o)-cnt(a))>0?o:a;$('#mk').querySelector(`input[value="${CSS.escape(def)}"]`).checked=true;
+    const hint=()=>{const k=$('#mk input:checked').value,dr=k===a?o:a;$('#mh').textContent=(cnt(dr)===1?'בריקוד אחד':'ב-'+cnt(dr)+' ריקודים')+' "'+name(dr)+'" יוחלף ב"'+name(k)+'".'};
+    $('#mk').onchange=hint;hint()};
+  if($('#mo'))$('#mo').onchange=show;show();
+  $('#sv').onclick=()=>{const o=b||($('#mo')&&$('#mo').value);if(!o)return $('#er').textContent='נא לבחור רקדנית.';
+    const k=$('#mk input:checked').value,dr=k===a?o:a,kn=name(k),dn=name(dr);close();mergeDancers(k,kn,dr,dn)};
+}
 // ----- לשונית רקדניות (מנהל): כל רקדנית, בכמה ריקודים ובאילו, עם המספר בסדר הנוכחי -----
 const DR={q:'',by:'n'};
 function dancersView(){
@@ -783,24 +834,33 @@ function dancersView(){
   if(L)L.items.forEach(it=>{if(it.k!=='b'){n++;if(!(it.id in pos))pos[it.id]=n}});
   const M=new Map();
   dances().forEach(d=>dl(d).forEach((nm,k)=>{
-    let r=M.get(k);if(!r)M.set(k,r={nm,list:[],n:0});
+    let r=M.get(k);if(!r)M.set(k,r={k,nm,list:[],n:0});
     const p=d.status==='pending';if(!p){r.n++;if(r.list.every(x=>x.p))r.nm=nm}   // השם כפי שנכתב בריקוד מאושר
     r.list.push({id:d.id,name:d.name,p,no:pos[d.id]});
   }));
   $('#view').innerHTML=`<div class="dvw"><div class="tools"><input id="dq" type="search" placeholder="חיפוש רקדנית…" value="${esc(DR.q)}" autocomplete="off"><span class="sp"></span>
     <div class="seg" id="dsort"><button type="button" data-by="n" class="${DR.by==='n'?'on':''}">לפי מספר ריקודים</button><button type="button" data-by="a" class="${DR.by==='a'?'on':''}">א-ב</button></div></div>
-    ${L?`<p class="hint">המספרים (#) לפי הסדר: <b>${esc(L.name||'')}</b></p>`:''}<div id="dlist"></div></div>`;
+    ${L?`<p class="hint">המספרים (#) לפי הסדר: <b>${esc(L.name||'')}</b></p>`:''}${simBox(M)}<div id="dlist"></div></div>`;
   const list=()=>{
     const q=dkey(DR.q),rows=[...M.values()].filter(r=>!q||dkey(r.nm).includes(q))
       .sort((a,b)=>(DR.by==='n'?b.n-a.n:0)||a.nm.localeCompare(b.nm,'he'));
     $('#dlist').innerHTML=!M.size?'<div class="msg">אין עדיין רקדניות בריקודים.</div>':!rows.length?'<div class="msg">לא נמצאה רקדנית בשם הזה.</div>':
-      `<h3>${q?rows.length+' מתוך '+M.size:M.size} רקדניות</h3><ul class="ol drs">${rows.map(r=>`<li class="it"><div class="nm2"><b><bdi>${esc(r.nm)}</bdi></b><small>${r.n===1?'ריקוד אחד':r.n+' ריקודים'}</small></div>
+      `<h3>${q?rows.length+' מתוך '+M.size:M.size} רקדניות</h3><ul class="ol drs">${rows.map(r=>`<li class="it"><div class="nm2"><b><bdi>${esc(r.nm)}</bdi></b><small>${r.n===1?'ריקוד אחד':r.n+' ריקודים'}${M.size>1?` · <button type="button" class="lnk" data-mg="${esc(r.k)}">איחוד עם…</button>`:''}</small></div>
       <div class="dds">${r.list.sort((a,b)=>(a.p-b.p)||((a.no||1e4)-(b.no||1e4))||String(a.name).localeCompare(String(b.name),'he')).map(x=>`<button type="button" class="dch ${x.p?'pnd':''}" data-id="${esc(x.id)}" title="עריכת הריקוד">${x.no?'<span class="dno">#'+x.no+'</span> ':''}<bdi>${esc(x.name)}</bdi>${x.p?' (ממתין)':''}</button>`).join('')}</div></li>`).join('')}</ul>`;
   };
   list();
   $('#dq').oninput=()=>{DR.q=$('#dq').value;list()};
   $('#dsort').onclick=e=>{const b=e.target.closest('[data-by]');if(!b)return;DR.by=b.dataset.by;$('#dsort').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));list()};
-  $('#dlist').onclick=e=>{const b=e.target.closest('.dch');if(b&&st.dn[b.dataset.id])danceForm(b.dataset.id)};
+  $('#dlist').onclick=e=>{const g=e.target.closest('[data-mg]');if(g)return mergeForm(M,g.dataset.mg);const b=e.target.closest('.dch');if(b&&st.dn[b.dataset.id])danceForm(b.dataset.id)};
+  if($('#sim'))$('#sim').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const [x,y]=b.dataset.p.split('|');if(b.dataset.a==='no')keepApart(x,y);else mergeForm(M,x,y)};
+}
+function simBox(M){
+  const ks=[...M.keys()],ns=notSame(),P=[];
+  for(let i=0;i<ks.length;i++)for(let j=i+1;j<ks.length;j++){const w=simWhy(ks[i],ks[j]);if(w&&!ns.has(pairH(ks[i],ks[j])))P.push([ks[i],ks[j],w])}
+  if(!P.length)return '';
+  const c=k=>{const n=M.get(k).n;return n===1?'ריקוד אחד':n+' ריקודים'};
+  return `<details class="sim" id="sim" open><summary>⚠️ אולי אותה רקדנית (${P.length})</summary><ul>${P.map(([a,b,w])=>`<li><span><b><bdi>${esc(M.get(a).nm)}</bdi></b> <small>(${c(a)})</small> ↔ <b><bdi>${esc(M.get(b).nm)}</bdi></b> <small>(${c(b)})</small> <small class="why">${w}</small></span>
+    <span class="sp"></span><button type="button" class="btn pri" data-p="${esc(a+'|'+b)}">איחוד</button><button type="button" class="btn" data-a="no" data-p="${esc(a+'|'+b)}">לא אותה רקדנית</button></li>`).join('')}</ul></details>`;
 }
 // ----- קבצים שהונחו בתיקייה בדרייב ידנית: אפשר לשייך אותם לריקוד -----
 function loadMf(){
