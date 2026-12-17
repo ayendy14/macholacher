@@ -117,7 +117,7 @@ h3{margin:18px 0 8px;font-size:15px;display:flex;align-items:center;gap:10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:2px 10px;font-size:12px;cursor:pointer}
 .hint{font-size:12px;color:var(--mut);margin:10px 0 0}
-.pubo .it{font-size:17px;padding:12px 14px}
+.pubo .it{font-size:17px;padding:12px 14px}.pubo .pcr{color:var(--mut)}
 [hidden]{display:none!important}
 a.btn{text-decoration:none;display:inline-block}
 .btn:disabled{opacity:.45;cursor:default}
@@ -593,7 +593,7 @@ async function remove(){
 // ריקוד: {creator,name,song,link?,len(שניות),dancers[],status:'pending'|'approved',ts,file?:{id,name,size,mime}}
 //        את file קובע רק השרת: השיר נשמר בתיקייה בגוגל דרייב של בעלת הסקריפט
 // סדר:   {name,gap,ts,items:[{k:'d',id,lk?,sp?} | {k:'b',id,label,mins,lk?}]}   (lk = נעול בשורה שלו, sp = יש טקסט לפני הריקוד הזה)
-// פרסום: settings/published = {src,name,ts,items:[{k:'d',n,sp}|{k:'b',l,m}]}  – צילום של הסדר; עריכות בטיוטה לא נחשפות לפני "עדכון הפרסום"
+// פרסום: settings/published = {src,name,ts,items:[{k:'d',n,c,sp}|{k:'b',l,m}]}  (c = שם היוצרת)  – צילום של הסדר; עריכות בטיוטה לא נחשפות לפני "עדכון הפרסום"
 const norm=s=>String(s??'').trim().replace(/\s+/g,' ').toLowerCase();
 const dkey=n=>norm(n).replace(/[\s.]+$/,'');   // "דנה כהן." ו"דנה כהן" – אותה רקדנית
 const dl=d=>{const m=new Map();((d&&d.dancers)||[]).forEach(n=>{const k=dkey(n);if(k&&!m.has(k))m.set(k,String(n).trim().replace(/[\s.]+$/,''))});return m};   // שם מנורמל -> שם להצגה
@@ -760,7 +760,7 @@ function pubOrder(){
   let n=0;
   $('#view').innerHTML=`<h3 style="font-size:20px;color:var(--acc)">🎭 סדר המופע</h3><div class="scroll pubo"><ul class="ol">${p.items.map(x=>x.k==='b'
     ?`<li class="it bk"><span class="no">☕</span><div class="nm2"><b>${esc(x.l||'הפסקה')}</b>${x.m?` · ${+x.m} דק׳`:''}</div></li>`
-    :`<li class="it"><span class="no">${++n}</span><div class="nm2"><b>${x.sp?'<span class="tag">📝 טקסט</span> ':''}${esc(x.n)}</b></div></li>`).join('')}</ul></div>`;
+    :`<li class="it"><span class="no">${++n}</span><div class="nm2"><b>${x.sp?'<span class="tag">📝 טקסט</span> ':''}${esc(x.n)}</b>${x.c?`<span class="pcr"> – ${esc(x.c)}</span>`:''}</div></li>`).join('')}</ul></div>`;
 }
 // ----- תצוגת מנהל: רשימת ריקודים, אישורים והחלפות -----
 const tgtSel={};   // מה כל הצעה ממתינה מחליפה (בחירה ידנית של המנהל)
@@ -1096,7 +1096,7 @@ function breakForm(i){
 }
 async function publish(){
   const L=curL();if(!L)return;
-  const items=L.items.map(it=>it.k==='b'?{k:'b',l:it.label||'הפסקה',m:it.mins||0}:{k:'d',n:(st.dn[it.id]||{}).name,sp:!!it.sp}).filter(x=>x.k==='b'||x.n);
+  const items=L.items.map(it=>it.k==='b'?{k:'b',l:it.label||'הפסקה',m:it.mins||0}:{k:'d',n:(st.dn[it.id]||{}).name,c:(st.dn[it.id]||{}).creator||'',sp:!!it.sp}).filter(x=>x.k==='b'||x.n);
   if(!items.some(x=>x.k==='d'))return toast('אין ריקודים בסדר');
   const bad=Object.keys(clashes(L.items,gapOf(L))).length;
   if(bad&&!await ask('פרסום','בסדר הזה יש '+bad+' ריקודים עם רקדנית שחוזרת מוקדם מדי. לפרסם בכל זאת?','כן, לפרסם'))return;
