@@ -708,11 +708,11 @@ function order(){
     const meta=[d.creator,d.len?lenTxt(d.len):'',(d.dancers||[]).join(', ')].filter(Boolean).map(x=>'<bdi>'+esc(x)+'</bdi>');
     if(!d.file)meta.push('<span class="nof">אין קובץ שיר</span>');
     const tx=it.sp?'<span class="tag">📝 טקסט</span> ':'';
-    const play=d.file?'<button class="ib act" data-a="play" title="ניגון הסדר מהריקוד הזה" aria-label="ניגון">▶</button>':(/^https?:\/\//i.test(d.link||'')?`<a class="ib act" href="${esc(d.link)}" target="_blank" rel="noopener" title="קישור לשיר">🔗</a>`:'');
+    const play=(d.file?'<button class="ib act" data-a="play" title="ניגון הסדר מהריקוד הזה" aria-label="ניגון">▶</button>':'')+(/^https?:\/\//i.test(d.link||'')?`<a class="ib act" href="${esc(d.link)}" target="_blank" rel="noopener" title="קישור לשיר">🔗</a>`:'');   // ▶ מימין, 🔗 משמאלו
     return `<li class="it ${w?'bad':''} ${it.lk?'lk':''} ${now}" data-i="${i}"><span class="dh" title="גרירה">⠿</span><span class="no">${now?'🔊':n}</span><div class="nm2"><b>${tx}${esc(d.name)}</b><small>${meta.join(' · ')}</small>${w?`<span class="warn">⚠ רקדנית בריקודים סמוכים: ${[...w].map(esc).join(', ')}</span>`:''}</div><div class="ia">${play}<button class="ib ${it.sp?'on':''}" data-a="sp" title="יש טקסט לפני הריקוד הזה" aria-label="טקסט לפני הריקוד">📝</button>${lk}${rm}</div></li>`;
   });
   // סרגל כלים אחד: הפעולות הנפוצות בחוץ, השאר בתפריט "עוד"
-  h+=`<div class="tools"><button class="btn pri" data-a="plall" ${rows.length?'':'disabled'}>▶ ניגון<span class="wide"> לחזרה</span></button><button class="btn" data-a="gen" title="ערבוב אקראי של הריקודים שלא נעולים, בלי שרקדנית תופיע בריקודים סמוכים">🎲 ערבוב</button><button class="btn" data-a="brk">☕ הפסקה</button><span class="sp"></span>
+  h+=`<div class="tools"><button class="btn pri" data-a="plall" ${rows.length?'':'disabled'}>▶ ניגון<span class="wide"> הכול</span></button><button class="btn" data-a="gen" title="ערבוב אקראי של הריקודים שלא נעולים, בלי שרקדנית תופיע בריקודים סמוכים">🎲 ערבוב</button><button class="btn" data-a="brk">☕ הפסקה</button><span class="sp"></span>
     <details class="menu end"><summary class="btn" aria-label="עוד">⋯<span class="wide"> עוד</span></summary><div class="mpanel">
       <label class="ck" title="כמה ריקודים לפחות צריכים להפריד בין שני ריקודים של אותה רקדנית (0 = ללא בדיקה). משמש לערבוב ולהדגשה באדום.">מרווח בין הופעות של אותה רקדנית: <input type="number" id="gap" min="0" max="5" value="${gap}" style="width:60px"></label><hr>
       <button data-a="sortf">🔢 סידור תיקיית הדרייב לפי הסדר הזה</button>${st.meta.folder?`<a href="${esc(st.meta.folder)}" target="_blank" rel="noopener">📁 פתיחת תיקיית השירים בדרייב</a>`:''}
@@ -763,8 +763,7 @@ function dancesView(){
   const row=(d,p)=>{
     const sn=d.song||(d.file&&d.file.name)||'';
     const meta=[d.creator?'יוצרת: <bdi>'+esc(d.creator)+'</bdi>':'',sn?'🎵 <bdi>'+esc(sn)+'</bdi>':'',d.len?lenTxt(d.len):'',d.file?'':'<span class="nof">אין קובץ שיר</span>'].filter(Boolean).join(' · ');
-    const L2=d.file?'':lnk(d);
-    const files=d.file?`<button class="btn" data-a="pone" title="האזנה">▶</button><a class="btn" href="https://drive.google.com/file/d/${encodeURIComponent(d.file.id)}/view" target="_blank" rel="noopener" title="פתיחה בגוגל דרייב">📁</a>`:L2;
+    const files=d.file?`<button class="btn" data-a="pone" title="האזנה">▶</button>${lnk(d)}<a class="btn" href="https://drive.google.com/file/d/${encodeURIComponent(d.file.id)}/view" target="_blank" rel="noopener" title="פתיחה בגוגל דרייב">📁</a>`:lnk(d);
     let rep='',t='';
     if(p){
       t=tgtOf(d);const T=t&&st.dn[t];
@@ -1113,6 +1112,8 @@ function audioUrl(f){
 const kOf=it=>it.k+':'+it.id;
 const plItems=()=>{const L=st.ln[PL.lid];return L?L.items:[]};
 const fileOf=it=>it&&it.k==='d'&&st.dn[it.id]&&st.dn[it.id].file;
+const linkOf=it=>{const d=it&&it.k==='d'&&st.dn[it.id];return d&&!d.file&&/^https?:\/\//i.test(d.link||'')?d.link:''};   // ריקוד עם קישור בלבד
+const openLink=u=>{const x=document.createElement('a');x.href=u;x.target='_blank';x.rel='noopener';document.body.appendChild(x);x.click();x.remove()};   // (לא window.open – בקובץ הזה open היא פתיחת חלון העריכה)
 const plIdx=()=>{const j=plItems().findIndex(it=>kOf(it)===PL.key);return j<0?PL.i:j};
 function plUI(title,sub){
   $('#player').hidden=false;document.body.classList.add('plon');
@@ -1127,8 +1128,9 @@ function plStart(lid,i){PL.mode='order';PL.lid=lid;plGo(i,1,true)}
 async function plGo(i,dir,play){
   const items=plItems(),A=$('#plA'),skipped=[];
   plStop();const tok=PL.tok;
-  while(i>=0&&i<items.length&&items[i].k==='d'&&!fileOf(items[i])){skipped.push((st.dn[items[i].id]||{}).name||'?');i+=dir}
-  if(skipped.length)toast('אין קובץ שיר, דילגנו על: '+skipped.join(', '));
+  while(i>=0&&i<items.length&&items[i].k==='d'&&!fileOf(items[i])&&!linkOf(items[i])){skipped.push((st.dn[items[i].id]||{}).name||'?');i+=dir}
+  if(skipped.length)toast('אין קובץ או קישור, דילגנו על: '+skipped.join(', '));
+  PL.lnk=null;
   if(i<0||i>=items.length){
     PL.key=PL.fid=null;PL.i=i<0?-1:items.length;
     plUI(i<0?'תחילת הסדר':'סוף הסדר 🎉',i<0?'':'כל השירים נוגנו');if(st.view==='o')rerender();return;
@@ -1138,6 +1140,12 @@ async function plGo(i,dir,play){
   if(it.k==='b'){PL.fid=null;PL.wait=1;plUI('☕ '+(it.label||'הפסקה')+(it.mins?` (${it.mins} דק׳)`:''),'הפסקה. לחצו "המשך" כדי לנגן את הריקוד הבא');return}
   const d=st.dn[it.id],f=d.file,title=items.slice(0,i+1).filter(x=>x.k==='d').length+'. '+d.name;
   const waitTxt=()=>(it.sp?'📝 קודם הטקסט. ':'')+'לחצו "▶ המשך" כשמוכנים';
+  if(!f){   // קישור בלבד: נפתח בכרטיסייה חדשה – רק אחרי לחיצה (דפדפנים חוסמים פתיחה אוטומטית)
+    PL.fid=null;PL.wait=1;PL.cur=null;
+    if(play){openLink(d.link);plUI('🔗 '+title,'הקישור נפתח בכרטיסייה חדשה. כשמסיימים, לחצו "▶ המשך"')}
+    else{PL.lnk=d.link;plUI('⏸ הבא בתור: 🔗 '+title,(it.sp?'📝 קודם הטקסט. ':'')+'לחצו "▶ המשך" כדי לפתוח את הקישור')}
+    return;
+  }
   PL.fid=f.id;plUI(play?title:'⏸ הבא בתור: '+title,'טוען את השיר…');
   let j=i+1;while(j<items.length&&!fileOf(items[j]))j++;
   const nf=j<items.length?fileOf(items[j]):null;PL.next=nf?nf.id:null;
@@ -1167,6 +1175,7 @@ $('#plA').onplay=()=>{if(PL.mode==='order'&&PL.wait&&PL.fid&&PL.cur){PL.wait=0;p
 $('#plX').onclick=()=>{
   if(PL.mode!=='order')return;
   if(PL.wait&&PL.fid&&$('#plA').getAttribute('src')){$('#plA').play().catch(()=>{});return}   // השיר כבר מוכן: מנגנים אותו
+  if(PL.wait&&PL.lnk){const u=PL.lnk;PL.lnk=null;openLink(u);plUI($('#plN').textContent.replace('⏸ הבא בתור: ',''),'הקישור נפתח בכרטיסייה חדשה. כשמסיימים, לחצו "▶ המשך"');return}   // הקישור הבא בתור: פותחים אותו
   plGo(plIdx()+1,1,true);
 };
 $('#plP').onclick=()=>{if(PL.mode==='order')plGo(plIdx()-1,-1,true)};
@@ -1238,7 +1247,10 @@ $('#view').addEventListener('change',e=>{
   if(st.view==='d'&&t.dataset.a==='tgt'){const li=t.closest('[data-id]');if(li){tgtSel[li.dataset.id]=t.value;rerender()}return}
   if(st.view!=='o')return;
   if(t.id==='lsel'){st.lid=t.value;rerender()}
-  else if(t.id==='gap')mut(L=>{L.gap=Math.max(0,Math.min(5,Math.round(+t.value||0)))});
+  else if(t.id==='gap'){
+    mut(L=>{L.gap=Math.max(0,Math.min(5,Math.round(+t.value||0)))});
+    const g=$('#gap'),m=g&&g.closest('details.menu');if(m){m.open=true;g.focus()}   // התפריט נשאר פתוח – אפשר לשנות שוב מיד
+  }
 });
 
 // ===== הפעלה – בסוף הקובץ, אחרי שכל הפונקציות הוגדרו =====
